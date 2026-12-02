@@ -314,7 +314,6 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
     <div id="cxList"></div>
     <h3 id="cxYearT"></h3>
     <div class="scroll" id="cxYear"></div>
-    <div class="card" id="cxIr" style="margin:18px 0"></div>
     <h3 id="cxDreT"></h3>
     <div class="scroll" id="cxDre"></div>
   </section>
@@ -580,8 +579,6 @@ function renderCaixa(){
   const CK=[...new Set([...LKEYS(),...lanc.filter(l=>l.tipo==="E"&&l.imv&&(l.data||"").startsWith(String(y))).map(l=>recOf(l.imv)).filter(Boolean)])],NC=CK.length+2,rows=[],T=Array(NC).fill(0);
   for(let i=0;i<12;i++){const kk=mk(y,i),V=Array(NC).fill(0);for(const l of lanc){if(l.tipo!=="E"||(l.data||"").slice(0,7)!==kk)continue;const v=+l.valor||0,r=l.imv?recOf(l.imv):"",j=CK.indexOf(r);V[j<0?NC-2:j]+=v;V[NC-1]+=v}V.forEach((v,j)=>T[j]+=v);if(V[NC-1]||i===m)rows.push(`<tr><td>${MES[i]}</td>${V.map(v=>`<td>${brl(v)}</td>`).join("")}</tr>`)}
   $("#cxYear").innerHTML=`<table class="tbl"><thead><tr><th>Mês</th>${CK.map(k=>`<th>${esc(locLbl(k))}</th>`).join("")}<th>Sem imóvel</th><th>Total</th></tr></thead><tbody>${rows.join("")}<tr class="tot"><td>Total</td>${T.map(v=>`<td>${brl(v)}</td>`).join("")}</tr></tbody></table>`;
-  {const b=$("#cxIr");if(b){const ks=LKEYS(),pf=ks.filter(k=>irModo(k)==="pf");let txt="";if(y>=2026&&pf.length){const tot=pf.reduce((t,k)=>t+irAno(k,y,true)[m].pagar,0);txt=`Imposto estimado de ${MES[m].toLowerCase()}: <b>${brl(tot)}</b>${tot?" · pagar até "+fmtD(irAno(pf[0],y,true)[m].venc):""}`}else txt=ks.length?"Planilha mensal do aluguel recebido para o Carnê-Leão ou para o contador.":"Cadastre o locador em Mais → Locadores.";
-    b.innerHTML=`<b>Imposto do aluguel (Carnê-Leão)</b><p class="hint" style="margin:6px 0 10px">${txt}</p><button class="btn" data-a="irOpen">Ver relatório</button>`}}
   $("#cxDreT").textContent=`Resultado por imóvel · ${y}`;
   const dre={};for(const l of lanc){if(!(l.data||"").startsWith(String(y))||!l.imv)continue;const d=dre[l.imv]=dre[l.imv]||{e:0,s:0};if(l.tipo==="E")d.e+=+l.valor||0;else d.s+=+l.valor||0}
   const ks=Object.keys(dre).sort((a,b)=>(dre[b].e-dre[b].s)-(dre[a].e-dre[a].s));
@@ -1177,12 +1174,12 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02l";
+const APPV="2026-12-02j";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
-const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
+const RO_OK=new Set(["tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
 async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync("Consulta · casas liberadas para você")}
 /* índices */
 const IDX_FN=()=>SB_URL+"/functions/v1/indices";
@@ -1267,47 +1264,6 @@ function locVals(k,papel){
   return{vals:{LOCADOR_AUTORIZACAO:`, ${t} ${L.nome||W}, ${idDoc}`+(p?`, bem como seu procurador ${pt} ${p}, CPF nº ${L.procCpf||W},`:","),PIX_ALUGUEL:L.pixTxt||(L.pixChave?"a chave Pix "+L.pixChave:W),TEL_LOCADOR:L.procTel||L.tel||W,NOME_LOCADOR:L.nome||W},
     blocks:{BLOCO_LOCADOR:[bloco],BLOCO_ASSINATURA_LOCADOR:[`> ______________________________________________\n> **${L.nome||""}**\n> ${papel}`,...(p?[`> ______________________________________________\n> **${p}**\n> Procurador do ${papel}`]:[])]}};
 }
-/* imposto de renda do aluguel (Carnê-Leão) — estimativa pelas regras de 2026 */
-const IRT=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]];
-const IR_ENT=/^(aluguel|multa|parcela de acordo)/i,IR_DED=/iptu|condom|administra/i;
-const irModo=k=>{const L=(G.locadores||{})[k]||{};return L.ir||(L.cnpj?"pj":"pf")};
-function irImp(rt,simpl){const base=Math.max(0,rt-(simpl?607.20:0)),f=IRT.find(x=>base<=x[0]),imp=Math.max(0,r2(base*f[1]-f[2]));
-  let red=0;if(rt<=5000)red=Math.min(imp,312.89);else if(rt<=7350)red=Math.min(imp,Math.max(0,978.62-0.133145*rt));return{base,imp,red:r2(red),dev:r2(imp-red)}}
-const ultUtil=(y,m)=>{let d=new Date(y,m+1,0);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return isoL(d)};
-function irAno(k,y,simpl){const M=[];let sobra=0;
-  for(let i=0;i<12;i++){const kk=mk(y,i),ent=lanc.filter(l=>l.tipo==="E"&&l.imv&&recOf(l.imv)===k&&(l.data||"").slice(0,7)===kk&&IR_ENT.test(l.cat||""));
-    const ded=lanc.filter(l=>l.tipo==="S"&&l.imv&&recOf(l.imv)===k&&(l.data||"").slice(0,7)===kk&&IR_DED.test((l.cat||"")+" "+(l.desc||"")));
-    const rend=r2(ent.reduce((t,l)=>t+(+l.valor||0),0)),dd=r2(ded.reduce((t,l)=>t+(+l.valor||0),0)),rt=Math.max(0,r2(rend-dd)),c=irImp(rt,simpl);
-    let pagar=r2(c.dev+sobra);sobra=0;if(pagar>0&&pagar<10){sobra=pagar;pagar=0}
-    const por={};ent.forEach(l=>{const u=unitById(l.imv)||{},p=fichaDe(u)[0]||{},key=l.imv+"|"+(p.cpf||"");(por[key]=por[key]||{imv:l.imv,nome:u.inq||p.nome||"",cpf:p.cpf||"",v:0}).v+=+l.valor||0});
-    M.push({i,kk,rend,ded:dd,rt,...c,pagar,venc:ultUtil(y,i+1>11?i:i+1),pag:Object.values(por),dedL:ded})}
-  M.forEach(x=>{const d=new Date(y,x.i+1,1);x.venc=ultUtil(d.getFullYear(),d.getMonth())});return M}
-let IRS={k:null,y:null,simpl:true,aberto:null};
-function openIR(){const ks=LKEYS();if(!ks.length){toast("Cadastre o locador em Mais → Locadores");return}
-  if(!IRS.k||!ks.includes(IRS.k))IRS.k=ks.find(k=>irModo(k)==="pf")||ks[0];if(!IRS.y)IRS.y=cur.y;renderIR()}
-function renderIR(){const k=IRS.k,y=IRS.y,modo=irModo(k),M=irAno(k,y,IRS.simpl),ks=LKEYS(),anos=[...new Set([cur.y,cur.y-1,...lanc.map(l=>+(l.data||"").slice(0,4)).filter(Boolean)])].sort((a,b)=>b-a),novo=y>=2026;
-  const T=M.reduce((t,x)=>({rend:t.rend+x.rend,ded:t.ded+x.ded,pagar:t.pagar+x.pagar}),{rend:0,ded:0,pagar:0});
-  const top=`${ks.length>1?`<label>Locador</label><select id="irK">${locOpts(k)}</select>`:""}<div class="two"><div><label>Ano</label><select id="irY">${anos.map(a=>`<option${a===y?" selected":""}>${a}</option>`).join("")}</select></div><div><label>Como declara o aluguel</label><select id="irM"><option value="pf"${modo==="pf"?" selected":""}>Pessoa física (Carnê-Leão)</option><option value="pj"${modo==="pj"?" selected":""}>Empresa (CNPJ)</option></select></div></div>`;
-  let body;
-  if(modo==="pj")body=`<div class="hero"><b>Aluguel recebido pela empresa</b><p class="hint" style="margin:6px 0 0">Aluguel recebido por empresa não vai no Carnê-Leão. Mande esta planilha para o seu contador todo mês.</p></div><div class="scroll"><table class="tbl"><thead><tr><th>Mês</th><th>Aluguel recebido</th><th>Despesas dedutíveis</th></tr></thead><tbody>${M.map(x=>`<tr><td>${MES[x.i]}</td><td>${brl(x.rend)}</td><td>${brl(x.ded)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${brl(T.rend)}</td><td>${brl(T.ded)}</td></tr></tbody></table></div>`;
-  else body=`<div class="hero"><div class="hint">Imposto estimado no ano</div><div style="font-size:30px;font-weight:800;font-family:var(--num)">${novo?brl(T.pagar):"—"}</div><div class="hint">Aluguel recebido ${brl(T.rend)} · deduções ${brl(T.ded)}</div></div>
-   ${novo?"":`<p class="hint" style="color:var(--late)">O cálculo do imposto usa as regras de 2026. Para ${y}, use só os valores recebidos.</p>`}
-   ${ck("irSimpl","Usar o desconto simplificado (R$ 607,20 por mês)",IRS.simpl)}
-   <div class="list">${M.map(x=>`<button class="row" data-a="irMes" data-v="${x.i}"><span class="t">${MES[x.i]}</span><span class="v">${novo?(x.pagar?brl(x.pagar):"R$ 0"):""}</span><span class="s">Recebido ${brl(x.rend)}${x.ded?` · deduções ${brl(x.ded)}`:""}${novo&&x.pagar?` · pagar até ${fmtD(x.venc)}`:""}</span><span></span></button>${IRS.aberto===x.i?irDet(x,novo):""}`).join("")}</div>`;
-  openSheet(`${head("Imposto do aluguel",esc(locFull(k)))}${top}${body}
-   <p class="hint">Conta estimada pelas regras de 2026: tabela mensal do IR, redução da Lei 15.270/2025 (com o desconto simplificado, zera o imposto até R$ 5.000 por mês) e deduções de IPTU, condomínio e taxa de administração pagos por você. Entram aluguel, multa/juros e parcelas de acordo recebidos no mês. Água, energia e caução ficam de fora. Não substitui o Carnê-Leão Web nem o seu contador.</p>
-   <div class="wrap"><button class="btn pri" data-a="irCsv">Baixar planilha</button><button class="btn" data-a="irCopy">Copiar resumo</button>${modo==="pf"?`<a class="btn" href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/carne-leao" target="_blank" rel="noopener">Abrir Carnê-Leão</a>`:""}</div>`,"ir")}
-function irDet(x,novo){return`<div class="card" style="margin:6px 0 10px"><b>Para lançar no Carnê-Leão (${MES[x.i]})</b>${x.pag.length?x.pag.map(p=>`<div class="hint" style="margin:6px 0 0">${esc(p.imv)} · ${esc(p.nome||"inquilino")} · ${p.cpf?"CPF "+esc(p.cpf):`<b style="color:var(--late)">falta o CPF</b>`} · <b>${brl(p.v)}</b></div>`).join(""):`<p class="hint">Nenhum aluguel recebido neste mês.</p>`}
-  ${x.dedL.length?`<div class="hint" style="margin-top:8px">Deduções: ${x.dedL.map(l=>`${esc(l.imv)} ${esc(l.cat)} ${brl(l.valor)}`).join(" · ")}</div>`:""}
-  ${novo?`<div class="hint" style="margin-top:8px">Base ${brl(x.base)} · imposto pela tabela ${brl(x.imp)} · redução da lei ${brl(x.red)} · <b>a pagar ${brl(x.pagar)}</b>${x.pagar?` (DARF código 0190, até ${fmtD(x.venc)})`:""}</div>`:""}</div>`}
-function irCsv(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),q=v=>`"${String(v??"").replace(/"/g,'""')}"`,L=["Mês;Imóvel;Inquilino;CPF;Valor recebido"];
-  M.forEach(x=>x.pag.forEach(p=>L.push([MES[x.i],p.imv,p.nome,p.cpf,num(p.v)].map(q).join(";"))));
-  L.push("","Mês;Aluguel recebido;Deduções;Base;Imposto estimado;Pagar até");M.forEach(x=>L.push([MES[x.i],num(x.rend),num(x.ded),num(x.base),num(x.pagar),x.pagar?fmtD(x.venc):""].map(q).join(";")));
-  dl(`kitno-imposto-aluguel-${IRS.y}.csv`,"﻿"+L.join("\n"),"text/csv")}
-function irCopy(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),modo=irModo(k),x=M[IRS.aberto??(IRS.y===cur.y?cur.m:11)];
-  const t=`Aluguel ${MES[x.i]}/${IRS.y} · ${locFull(k)}\n`+x.pag.map(p=>`- ${p.imv} ${p.nome}${p.cpf?" (CPF "+p.cpf+")":""}: R$ ${num(p.v)}`).join("\n")+`\nTotal recebido: R$ ${num(x.rend)}`+(x.ded?`\nDeduções: R$ ${num(x.ded)}`:"")+(modo==="pf"&&IRS.y>=2026?`\nImposto estimado: R$ ${num(x.pagar)}${x.pagar?" até "+fmtD(x.venc):""}`:"");
-  navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("Não foi possível copiar"))}
-
 /* link de cadastro do inquilino */
 let CADS=[];
 const tok=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",b=new Uint8Array(32);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("")};
@@ -1595,7 +1551,7 @@ function saveFichaSilent(fm){const u=unitById(fm.dataset.id);if(!u)return;u.fich
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();if(RO&&!RO_OK.has(t.dataset.a)){roMsg();return}if(OP&&OP_NO.has(t.dataset.a)){toast("Isso só o dono da conta faz");return}f(t.dataset.v,t)});
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
-document.addEventListener("change",e=>{const t=e.target;if(sheetKind==="ir"&&["irK","irY","irM"].includes(t.id)||(sheetKind==="ir"&&t.name==="irSimpl")){if(t.id==="irK")IRS.k=t.value;if(t.id==="irY")IRS.y=+t.value;if(t.name==="irSimpl")IRS.simpl=t.checked;if(t.id==="irM"&&!MBR()){G.locadores={...G.locadores,[IRS.k]:{...(G.locadores[IRS.k]||{}),ir:t.value}};saveG()}IRS.aberto=null;renderIR();return}
+document.addEventListener("change",e=>{const t=e.target;
   if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}if(t.name==="imv"&&t.closest("[data-cora]")){const f=t.closest("[data-cora]"),m=CORA_MOV.find(x=>x.id===f.dataset.cora),u=unitById(t.value);if(m&&u&&f.alu)f.alu.value=+u.alu&&+u.alu<+m.valor?(+u.alu).toFixed(2):"";return}
   if(t.closest("#fVi")){viSet(t);return}if(t.form&&t.form.id==="fCf")cfPrev();if(t.form&&t.form.id==="fCt")ctFalta();
   if(e.target.name==="tipo"&&e.target.form&&e.target.form.id==="fLanc"){const fm=e.target.form;const d=Object.fromEntries(new FormData(fm).entries());openLanc(fm.dataset.id,{...d,tipo:e.target.value,cat:""})}});
@@ -1630,10 +1586,6 @@ function setGate(m){gMode=m;{const o=$("#gOk");if(o&&!o.hidden){o.hidden=true;$(
   $("#gSub").textContent=su?"Crie sua conta com e-mail e senha.":rs?"Digite seu e-mail para receber o link.":np?"Escolha uma senha nova.":"Suas kitnets, no seu bolso.";
   $("#gAlt").textContent=m==="login"?"Criar conta":"Voltar para entrar";$("#gAlt").dataset.v=m==="login"?"signup":"login";}
 A.gMode=v=>setGate(v);
-/* liga cada rótulo ao seu campo (leitor de tela e toque no rótulo) */
-let lblN=0,lblT;function linkLabels(){document.querySelectorAll("label:not([for])").forEach(l=>{if(l.querySelector("input,select,textarea"))return;let e=l.nextElementSibling;if(!e||!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))return;if(!e.id)e.id="kf"+(++lblN);l.htmlFor=e.id})}
-try{new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(linkLabels,30)}).observe(document.body,{childList:true,subtree:true})}catch(e){}linkLabels();
-A.irOpen=()=>{IRS.aberto=null;openIR()};A.irMes=v=>{IRS.aberto=IRS.aberto===+v?null:+v;renderIR()};A.irCsv=()=>irCsv();A.irCopy=()=>irCopy();
 A.gOkEntrar=()=>{const m=$("#gOk").dataset.mail||"";setGate("login");$("#fLogin [name=email]").value=m;$("#fLogin [name=senha]").focus()};
 A.gOkReenviar=async()=>{const m=$("#gOk").dataset.mail;try{const{error}=await sb.auth.resend({type:"signup",email:m,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?"Espere um minuto e tente de novo":"E-mail reenviado")}catch(e){toast("Não deu para reenviar agora")}};
 A.tema=v=>{try{if(v==="auto")localStorage.removeItem("kn_tema");else localStorage.setItem("kn_tema",v)}catch(e){}temaApply();toast(v==="light"?"Modo claro ligado":v==="dark"?"Modo escuro ligado":"Seguindo o modo do celular")};
