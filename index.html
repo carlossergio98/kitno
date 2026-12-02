@@ -127,7 +127,7 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
 form label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:14px 0}.ck input{width:22px;height:22px;min-height:22px;flex:none}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--acc,#FFE600);color:#111;border:1.5px solid #111;border-radius:14px;padding:14px;font:700 16px "Hanken Grotesk",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .qrbox{background:#fff;border-radius:12px;padding:10px;max-width:280px;margin:10px auto}.qrbox svg{width:100%;height:auto;display:block}
-body.ro [data-a="edit"][data-v=""],body.ro #fMod,body.ro #locBox,body.ro #acBox,body.ro #coraBox{display:none}
+body.ro [data-a="edit"][data-v=""],body.ro #fMod,body.ro #locBox,body.ro #acBox,body.ro #coraBox,body.op [data-a="edit"][data-v=""],body.op #fMod,body.op #locBox,body.op #acBox,body.op #coraBox,body.op #cadBox{display:none}
 form label.fbtn{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
 
 /* ===== Design 2: cada cor tem um significado =====
@@ -1106,16 +1106,17 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02b";
+const APPV="2026-12-02c";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
-let RO=null;
+let RO=null,OP=null;const MBR=()=>RO||OP;
+const OP_NO=new Set(["coraList","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
 const RO_OK=new Set(["nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
-async function loadRO(){RO=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec").eq("membro",user.id).limit(1);if(data&&data[0])RO=data[0]}catch(e){}document.body.classList.toggle("ro",!!RO);if(RO)setSync(`Consulta · casas do ${RO.rec==="Pai"?"Pai":"dono"}`)}
+async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync(`Consulta · casas do ${RO.rec==="Pai"?"Pai":"dono"}`)}
 /* índices */
 const IDX_FN=()=>SB_URL+"/functions/v1/indices";
 async function autoIdx(force){
-  if(RO||!user)return;const last=+lsRaw("kn_idx_t")||0;if(!force&&Date.now()-last<12*36e5)return;
+  if(MBR()||!user)return;const last=+lsRaw("kn_idx_t")||0;if(!force&&Date.now()-last<12*36e5)return;
   try{const j=await (await fetch(IDX_FN())).json();let ch=0;const N={ipca:{...(IDX.ipca||{})},igpm:{...(IDX.igpm||{})},inpc:{...(IDX.inpc||{})}};
     for(const k of["ipca","igpm","inpc"])for(const[m,v]of Object.entries(j[k]||{}))if(typeof v==="number"&&N[k][m]!==v){N[k][m]=v;ch++}
     try{localStorage.setItem("kn_idx_t",String(Date.now()))}catch(e){}
@@ -1169,13 +1170,13 @@ function locVals(k,papel){
 let CADS=[];
 const tok=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",b=new Uint8Array(32);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("")};
 async function novoConvite(id){
-  if(RO){roMsg();return}const u=unitById(id);if(!u||!sb||!user){toast("Precisa de internet para criar o link");return}
+  if(MBR()){roMsg();return}const u=unitById(id);if(!u||!sb||!user){toast("Precisa de internet para criar o link");return}
   const t=tok();const{error}=await sb.from("convites").insert({token:t,imv:u.id,titulo:`${u.id} · ${base(u)}`});if(error){toast("Não consegui criar o link. Confira a internet.");return}
   const link=`${location.origin}/cadastro.html#${t}`,msg=`Olá! Para fazer o seu cadastro e o contrato da casa ${u.id}, preencha este formulário (leva uns 5 minutos) e mande a foto do seu documento:\n${link}\n\nO link vale por 30 dias e só pode ser enviado uma vez.`;
   openSheet(`${head("Link de cadastro",esc(u.id))}<p>Mande este link para o novo inquilino. Ele preenche os dados, manda a foto do documento, e o cadastro aparece aqui no Kitnô para você conferir e passar para a ficha.</p><textarea readonly rows="3" id="cvLink" style="font-size:13px">${esc(link)}</textarea>
   <div class="wrap"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button class="btn" data-a="copyEl" data-v="cvLink">Copiar link</button><button class="btn" data-a="open" data-v="${esc(u.id)}">Voltar</button></div><p class="hint">Cada link serve para um cadastro e vence em 30 dias.</p>`,"cv",id);
 }
-async function loadCads(){if(RO||!sb||!user){CADS=[];return}try{const{data}=await sb.from("cadastros").select("id,imv,data,fotos,status,criado").eq("status","novo").order("criado",{ascending:false}).limit(50);CADS=data||[]}catch(e){}}
+async function loadCads(){if(MBR()||!sb||!user){CADS=[];return}try{const{data}=await sb.from("cadastros").select("id,imv,data,fotos,status,criado").eq("status","novo").order("criado",{ascending:false}).limit(50);CADS=data||[]}catch(e){}}
 const cadNome=c=>((c.data&&c.data.pessoas)||[]).map(p=>p.nome).filter(Boolean).join(" / ")||"Sem nome";
 function renderCads(){const b=$("#cadBox");if(!b)return;$("#cadN").textContent=CADS.length?` (${CADS.length})`:"";b.innerHTML=CADS.length?`<div class="list">${CADS.map(c=>`<button class="row" data-a="cadOpen" data-v="${esc(c.id)}"><span class="t">${esc(cadNome(c))}</span><span class="v">${esc(c.imv||"")}</span><span class="s">Recebido em ${fmtD(String(c.criado).slice(0,10))}</span><span></span></button>`).join("")}</div>`:`<p class="hint">Nenhum cadastro novo. Para pedir um, abra o imóvel e toque em "Link de cadastro".</p>`}
 const drow=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:"";
@@ -1202,13 +1203,14 @@ async function saveCad(fm,ir){
 }
 async function cadArq(id){try{await sb.from("cadastros").update({status:"arquivado"}).eq("id",id)}catch(e){}CADS=CADS.filter(x=>x.id!==id);renderCads();render();closeSheet();toast("Cadastro arquivado")}
 /* acessos (quem pode consultar) */
-async function renderAcessos(){const b=$("#acBox");if(!b||!sb||!user||RO)return;let L=[];try{const{data}=await sb.from("membros").select("membro,email,rec").eq("owner",user.id);L=data||[]}catch(e){}
-  b.innerHTML=`<p class="hint">A pessoa cria a conta dela no Kitnô (Criar conta, com o e-mail dela). Depois você coloca o e-mail aqui. Ela vê só as casas do grupo escolhido, sem poder mudar nada.</p>${L.length?`<div class="list">${L.map(m=>`<div class="row"><span class="t">${esc(m.email||"")}</span><span class="v">casas do ${esc(m.rec)}</span><span class="s"><button class="btn sm del" data-a="acDel" data-v="${esc(m.membro)}">Tirar acesso</button></span><span></span></div>`).join("")}</div>`:""}
-  <form id="fAcesso"><div class="two"><div><label>E-mail da pessoa</label><input name="email" type="email" autocomplete="off" required></div><div><label>Pode ver as casas de</label><select name="rec"><option>Pai</option><option>Eu</option></select></div></div><div class="wrap"><button class="btn" type="submit">Dar acesso</button></div></form>`}
-async function saveAcesso(fm){const d=Object.fromEntries(new FormData(fm).entries());try{const{data,error}=await sb.rpc("vincular_membro",{e:d.email,r:d.rec});if(error)throw error;toast(data&&data.ok?"Acesso liberado":(data&&data.erro)||"Não deu certo");renderAcessos()}catch(e){toast("Não consegui liberar agora. Confira a internet.")}}
+async function renderAcessos(){const b=$("#acBox");if(!b||!sb||!user||MBR())return;let L=[];try{const{data}=await sb.from("membros").select("membro,email,rec,escreve").eq("owner",user.id);L=data||[]}catch(e){}
+  b.innerHTML=`<p class="hint">A pessoa cria a conta dela no Kitnô (Criar conta, com o e-mail dela). Depois você coloca o e-mail aqui. Ela vê só as casas do grupo escolhido. Em "só consulta" não muda nada; em "emite e dá baixa" pode registrar pagamento, mandar recibo e gerar contrato dessas casas (configurações, Cora e acessos continuam só com você).</p>${L.length?`<div class="list">${L.map(m=>`<div class="row"><span class="t">${esc(m.email||"")}</span><span class="v">casas do ${esc(m.rec)} · ${m.escreve?"emite e dá baixa":"só consulta"}</span><span class="s"><button class="btn sm" data-a="acPapel" data-v="${esc(m.membro)}|${m.escreve?0:1}">${m.escreve?"Deixar só consulta":"Deixar emitir e dar baixa"}</button> <button class="btn sm del" data-a="acDel" data-v="${esc(m.membro)}">Tirar acesso</button></span><span></span></div>`).join("")}</div>`:""}
+  <form id="fAcesso"><div class="two"><div><label>E-mail da pessoa</label><input name="email" type="email" autocomplete="off" required></div><div><label>Pode ver as casas de</label><select name="rec"><option>Pai</option><option>Eu</option></select></div></div><label>O que a pessoa pode fazer</label><select name="esc"><option value="1">Emitir recibo e contrato, dar baixa</option><option value="0">Só consultar</option></select><div class="wrap"><button class="btn" type="submit">Dar acesso</button></div></form>`}
+async function saveAcesso(fm){const d=Object.fromEntries(new FormData(fm).entries());try{const{data,error}=await sb.rpc("vincular_membro",{e:d.email,r:d.rec});if(error)throw error;if(data&&data.ok)await sb.from("membros").update({escreve:d.esc==="1"}).eq("owner",user.id).eq("email",String(d.email).trim().toLowerCase());toast(data&&data.ok?"Acesso liberado":(data&&data.erro)||"Não deu certo");renderAcessos()}catch(e){toast("Não consegui liberar agora. Confira a internet.")}}
+async function acPapel(v){const[m,e]=String(v).split("|");const{error}=await sb.from("membros").update({escreve:e==="1"}).eq("owner",user.id).eq("membro",m);toast(error?"Não consegui mudar agora":"Acesso atualizado");renderAcessos()}
 async function acDel(m){try{await sb.from("membros").delete().eq("owner",user.id).eq("membro",m);toast("Acesso retirado")}catch(e){toast("Não consegui retirar agora")}renderAcessos()}
 
-function tplMig(){if(G.pixV||RO)return;G.tpls=G.tpls.map(t=>/\[PIX\]/.test(t.txt)&&!/PIX_COPIA/.test(t.txt)&&/lembrete|cobran|multa/i.test(t.nome+" "+t.quando)?{...t,txt:t.txt+"\n\nPix copia e cola (já com o valor):\n[PIX_COPIA]"}:t);G.pixV=1;saveG()}
+function tplMig(){if(G.pixV||MBR())return;G.tpls=G.tpls.map(t=>/\[PIX\]/.test(t.txt)&&!/PIX_COPIA/.test(t.txt)&&/lembrete|cobran|multa/i.test(t.nome+" "+t.quando)?{...t,txt:t.txt+"\n\nPix copia e cola (já com o valor):\n[PIX_COPIA]"}:t);G.pixV=1;saveG()}
 setTimeout(checkUpd,5000);setInterval(checkUpd,30*60e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpd()});
 /* ---------- persistência ---------- */
 function cache(){lsSet("csl_units",units);lsSet("csl_lanc",lanc);lsSet("csl_hist",hist);lsSet("csl_acordos",acordos);lsSet("csl_forn",forn);lsSet("csl_lixo",lixo);lsSet("csl_g",G);lsSet("csl_idx",IDX);lsSet("csl_docs",docsG);lsSet("csl_vist",vist);lsSet("csl_diario",diario);lsSet("csl_mod",MOD)}
@@ -1226,7 +1228,7 @@ async function coraCall(b){
   try{const r=await fetch(CORA_FN(),{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+t},body:JSON.stringify(b)});return await r.json()}catch(e){return{ok:false,erro:"Sem conexão com o servidor."}}
 }
 async function loadCora(){
-  if(RO||!sb||!user){CORA_ST=null;CORA_MOV=[];return}
+  if(MBR()||!sb||!user){CORA_ST=null;CORA_MOV=[];return}
   try{const[a,b]=await Promise.all([sb.from("cora_estado").select("conectado,empresa,documento,ultimo,erro,desde").maybeSingle(),
     sb.from("cora_mov").select("id,valor,quando,nome,doc,status,imv,ref,comp,motivo,visto,data").or("status.eq.conferir,and(status.eq.auto,visto.eq.false)").order("quando",{ascending:false}).limit(100)]);
     CORA_ST=a.data||null;CORA_MOV=b.data||[]}catch(e){}
@@ -1381,7 +1383,8 @@ function pend(col,id,op,data){const p=pendGet();p[col+"/"+id]={col,id,op,data};p
 function unpend(col,id){const p=pendGet();delete p[col+"/"+id];pendSet(p)}
 async function push(col,id,op,data){
   if(!sb||!user){pend(col,id,op,data);return false}
-  try{const r=op==="del"?await sb.from("docs").delete().match({col,id}):await sb.from("docs").upsert({owner:user.id,col,id,data:JSON.parse(JSON.stringify(data))});if(r.error)throw r.error;unpend(col,id);setSync("Salvo");return true}
+  if(OP&&["config","forn","lixo"].includes(col)){unpend(col,id);toast("As configurações só o dono da conta muda");return true}
+  try{const r=op==="del"?await sb.from("docs").delete().match({col,id}):await sb.from("docs").upsert({owner:OP?OP.owner:user.id,col,id,data:JSON.parse(JSON.stringify(data))});if(r.error)throw r.error;unpend(col,id);setSync("Salvo");return true}
   catch(e){pend(col,id,op,data);setSync("Sem conexão — salvo no aparelho");return false}
 }
 function saveDoc(col,o){cache();enq(col+"/"+o.id,()=>push(col,o.id,"set",o))}
@@ -1400,7 +1403,7 @@ async function pull(){
     if(g)G=mergeG(g);if(((sg&&sg.png)||null)!==SIG){setSig(sg&&sg.png);lsSet("csl_sig",SIG||"")}if(ix)IDX={ipca:{...(ix.ipca||{})},igpm:{...(ix.igpm||{})},inpc:{...(ix.inpc||{})}};
     loaded=true;if(location.hash.length>1)setTimeout(()=>rota(location.hash),50);cache();setSync("Atualizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));req();
     if(tab==="mais"&&!document.querySelector("#v-mais").contains(document.activeElement))renderMais();
-    if(RO)setSync(`Consulta · casas do ${RO.rec}`);else{autoIdx();tplMig();Promise.all([loadCads(),loadCora()]).then(()=>{renderCads();renderCora();render()})}
+    if(MBR())setSync(RO?`Consulta · casas do ${RO.rec}`:"Atualizado · suas casas");else{autoIdx();tplMig();Promise.all([loadCads(),loadCora()]).then(()=>{renderCads();renderCora();render()})}
   }catch(e){setSync("Sem conexão — dados do aparelho")}
   finally{pulling=false}
 }
@@ -1431,7 +1434,7 @@ const A={
   tplAdd:()=>{G.tpls=[...G.tpls,{nome:"Nova mensagem",quando:"",txt:"Olá, [NOME]!"}];saveG()},tplDel:v=>{G.tpls=G.tpls.filter((t,i)=>i!==+v);saveG()},
   reload:()=>location.reload(),pix:v=>openPix(v),pixCopy:()=>{const t=$("#pxTxt");if(t)navigator.clipboard.writeText(t.value).then(()=>toast("Código Pix copiado"),()=>toast("Não foi possível copiar"))},
   pixWa:v=>{const u=unitById(v),t=$("#pxTxt");if(!u||!t)return;const l=wa(u.tel,`Olá, ${first(u.inq)}! Segue o Pix copia e cola do aluguel (valor ${brl(+$("#fPix [name=v]").value||0)}). É só copiar e colar no app do banco, na opção Pix copia e cola:\n\n${t.value}`);if(l)window.open(l,"_blank","noopener")},
-  conv:v=>novoConvite(v),alMais:()=>{alAll=!alAll;renderInicio()},nOn:()=>notiOn(),nOff:()=>notiOff(),nTeste:()=>notiTeste(),nDis:()=>{lsSet("kn_noti_dis","1");render()},nVer:()=>{A.tab("mais");const d=$("#notiBox");if(d){d.closest("details").open=true;d.scrollIntoView({block:"start"})}},kpi:v=>{fCob=v;A.tab("cobranca");renderCob()},nextGo:v=>{const[a,x]=String(v).split("|");if(RO&&!RO_OK.has(a)){roMsg();return}if(A[a])A[a](x)},coraList:()=>openCora(),coraOutros:()=>coraOutros(),coraSync:()=>coraSync(),coraOff:()=>coraOff(),coraIgn:v=>coraIgn(v),coraRec:v=>openRecibo(v),sigDel:()=>sigDel(),cadOpen:v=>openCad(v),cadArq:v=>cadArq(v),acDel:v=>acDel(v),idxNow:()=>autoIdx(true),
+  conv:v=>novoConvite(v),alMais:()=>{alAll=!alAll;renderInicio()},nOn:()=>notiOn(),nOff:()=>notiOff(),nTeste:()=>notiTeste(),nDis:()=>{lsSet("kn_noti_dis","1");render()},nVer:()=>{A.tab("mais");const d=$("#notiBox");if(d){d.closest("details").open=true;d.scrollIntoView({block:"start"})}},kpi:v=>{fCob=v;A.tab("cobranca");renderCob()},nextGo:v=>{const[a,x]=String(v).split("|");if(RO&&!RO_OK.has(a)){roMsg();return}if(A[a])A[a](x)},coraList:()=>openCora(),coraOutros:()=>coraOutros(),coraSync:()=>coraSync(),coraOff:()=>coraOff(),coraIgn:v=>coraIgn(v),coraRec:v=>openRecibo(v),sigDel:()=>sigDel(),cadOpen:v=>openCad(v),cadArq:v=>cadArq(v),acDel:v=>acDel(v),acPapel:v=>acPapel(v),idxNow:()=>autoIdx(true),
   ct:v=>openContrato(v),cf:v=>openConf(v),vi:v=>openVist(v),docOpen:v=>openDoc(v),docPdf:v=>docPdf(v),
   docCopy:v=>{const d=docsG.find(x=>x.id===v);if(!d)return;const t=String(d.md).replace(/^@@FOTOS:.*$/gm,"").replace(/\*\*/g,"").replace(/^#+\s|^>\s?/gm,"").replace(/\n{3,}/g,"\n\n");navigator.clipboard.writeText(t).then(()=>toast("Texto copiado"),()=>toast("Não foi possível copiar"))},
   docDel:v=>{const d=docsG.find(x=>x.id===v);delWithUndo("docs",docsG,v,"Documento");if(d&&d.imv)openUnit(d.imv,true)},
@@ -1447,7 +1450,7 @@ const A={
   cpJson:()=>navigator.clipboard.writeText(JSON.stringify({units,lanc,hist,acordos,forn,config:G})).then(()=>toast("Backup copiado"),()=>toast("Não foi possível copiar")),
 };
 function saveFichaSilent(fm){const u=unitById(fm.dataset.id);if(!u)return;u.ficha=[...fm.querySelectorAll(".card")].map(c=>{const o={};c.querySelectorAll("input").forEach(i=>{if(i.value.trim())o[i.name]=i.value.trim()});return o}).filter(o=>Object.keys(o).length)}
-document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();if(RO&&!RO_OK.has(t.dataset.a)){roMsg();return}f(t.dataset.v,t)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();if(RO&&!RO_OK.has(t.dataset.a)){roMsg();return}if(OP&&OP_NO.has(t.dataset.a)){toast("Isso só o dono da conta faz");return}f(t.dataset.v,t)});
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
 document.addEventListener("change",e=>{const t=e.target;
@@ -1459,6 +1462,7 @@ document.addEventListener("input",e=>{const id=e.target.id;if(id==="mTxt")syncMs
 document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=fm.id;
   if(id==="fLogin"){gateSubmit(fm);return}
   if(RO){roMsg();return}
+  if(OP&&(fm.dataset.loc||fm.dataset.cora||["fCoraCon","fAcesso","fCad","fMod"].includes(id))){toast("Isso só o dono da conta faz");return}
   if(fm.dataset.loc){saveLoc(fm);return}if(fm.dataset.cora){coraOk(fm);return}if(id==="fCoraCon"){coraCon(fm);return}if(id==="fCad"){saveCad(fm,e.submitter&&e.submitter.value);return}if(id==="fAcesso"){saveAcesso(fm);return}if(id==="fPix")return;
   if(id==="fPag")savePag(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
   else if(id==="fCt")genContrato(fm);else if(id==="fCf")genConf(fm);else if(id==="fVi")saveVist();else if(id==="fSv")saveServ(fm);else if(id==="fMod")saveMod(fm);
@@ -1481,7 +1485,7 @@ function setGate(m){gMode=m;const su=m==="signup",rs=m==="reset",np=m==="newpass
   $("#gSub").textContent=su?"Crie sua conta com e-mail e senha.":rs?"Digite seu e-mail para receber o link.":np?"Escolha uma senha nova.":"Suas kitnets, no seu bolso.";
   $("#gAlt").textContent=m==="login"?"Criar conta":"Voltar para entrar";$("#gAlt").dataset.v=m==="login"?"signup":"login";}
 A.gMode=v=>setGate(v);
-A.sair=async()=>{try{await sb.auth.signOut()}catch(e){}user=null;RO=null;CADS=[];CORA_ST=null;CORA_MOV=[];setSig(null);lsSet("csl_sig","");document.body.classList.remove("ro");units=[];lanc=[];hist=[];acordos=[];forn=[];lixo=[];docsG=[];vist=[];diario=[];MOD=null;G=mergeG(null);render();closeSheet();$("#gate").hidden=false;setGate("login")};
+A.sair=async()=>{try{await sb.auth.signOut()}catch(e){}user=null;RO=null;OP=null;document.body.classList.remove("op");CADS=[];CORA_ST=null;CORA_MOV=[];setSig(null);lsSet("csl_sig","");document.body.classList.remove("ro");units=[];lanc=[];hist=[];acordos=[];forn=[];lixo=[];docsG=[];vist=[];diario=[];MOD=null;G=mergeG(null);render();closeSheet();$("#gate").hidden=false;setGate("login")};
 async function gateSubmit(fm){
   const d=Object.fromEntries(new FormData(fm).entries()),err=$("#gErr");err.textContent="";const b=$("#gBtn");b.disabled=true;
   try{
