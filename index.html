@@ -249,6 +249,11 @@ nav.tabs button.on{color:light-dark(#121110,#ffe600)}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}.updbar{bottom:calc(96px + env(safe-area-inset-bottom))}
 .panel{border:1px solid var(--line);border-bottom:0}
 .gate{background:#121110;color:#f4f1e6;color-scheme:dark}.gate p{color:#a8a391}
+/* rolagem interna: o documento não rola, então nada fixo se desloca no "puxão" do iPhone */
+html{height:100%;overscroll-behavior:none}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+header{flex:none}
+main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -1101,7 +1106,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-01e";
+const APPV="2026-12-02a";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null;
 const roMsg=()=>toast("Seu acesso é só para consulta");
@@ -1242,20 +1247,24 @@ function coraCard(m){
   return`<form class="card" data-cora="${esc(m.id)}"><div class="row2"><b>${esc(m.nome||"Pagador sem nome")}</b> <span style="float:right;font-weight:800">${brl(m.valor)}</span></div>
   <p class="hint">${esc(spHora(m.quando))}${m.doc?" · "+esc(docMask(m.doc)):""}${m.motivo?"<br>"+esc(m.motivo):""}</p>
   <div class="two"><div><label>Casa</label><select name="imv"><option value="">Escolha…</option>${oc.map(u=>`<option value="${esc(u.id)}"${u.id===sug.imv?" selected":""}>${esc(u.id)} · ${esc(first(u.inq))} · ${brl(u.alu)}</option>`).join("")}</select></div>
-  <div><label>Mês de referência</label><input name="ref" type="month" value="${esc(sug.ref||mk(cur.y,cur.m))}"></div></div>
+  <div><label>Mês de referência</label><input name="ref" type="month" value="${esc(sug.ref||spDia(m.quando).slice(0,7))}"></div></div>
   <label>É pagamento de</label><select name="item">${its.map(i=>`<option${i==="Aluguel"?" selected":""}>${esc(i)}</option>`).join("")}</select>
   <label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="aprender" checked style="width:auto;min-height:0"> Lembrar este pagador para esta casa</label>
   <div class="wrap"><button class="btn pri" type="submit">Dar baixa</button><button class="btn" type="button" data-a="coraIgn" data-v="${esc(m.id)}">Não é aluguel</button></div></form>`;
 }
 function openCora(){
-  const cf=coraCf(),au=coraAu();
+  const cf=coraCf(),au=coraAu(),ou=CORA_MOV.filter(m=>m.status==="outro");
   openSheet(`${head("Pix recebidos no Cora",CORA_ST&&CORA_ST.ultimo?"extrato lido "+esc(spHora(CORA_ST.ultimo)):"")}
   ${cf.length?`<h3>Para conferir (${cf.length})</h3>${cf.map(coraCard).join("")}`:""}
   ${au.length?`<h3>Baixa automática</h3><div class="list">${au.map(m=>`<div class="row"><span class="t">${esc(m.imv)} · ${esc(m.nome)}</span><span class="v">${brl(m.valor)}</span><span class="s">${esc(m.ref?mLbl(m.ref):"")} · ${esc(spHora(m.quando))}${m.motivo?" · "+esc(m.motivo):""}</span><span>${m.comp?`<button class="btn sm" data-a="coraRec" data-v="${esc(m.comp)}">Recibo</button>`:""}</span></div>`).join("")}</div>`:""}
   ${!cf.length&&!au.length?`<p class="empty">Nada novo do Cora.</p>`:""}
-  <div class="wrap"><button class="btn" data-a="coraSync">Ler extrato agora</button></div>`,"cora");
+  ${ou.length?`<h3>Outros pagadores (${ou.length})</h3><p class="hint">Pix de quem não está no nome de nenhum inquilino. Só dê baixa se for aluguel pago por outra pessoa.</p>${ou.map(coraCard).join("")}`:""}
+  <div class="wrap"><button class="btn" data-a="coraSync">Ler extrato agora</button>${ou.length?"":`<button class="btn" data-a="coraOutros">Ver Pix de outros pagadores</button>`}</div>
+  <p class="hint">Só aparecem aqui os Pix de quem está no nome de um inquilino. O resto (vendas e outros recebimentos da conta) fica de fora.</p>`,"cora");
   const ids=au.map(m=>m.id);if(ids.length)sb.from("cora_mov").update({visto:true}).in("id",ids).then(()=>{au.forEach(m=>m.visto=true)});
 }
+async function coraOutros(){const{data,error}=await sb.from("cora_mov").select("id,valor,quando,nome,doc,status,imv,ref,comp,motivo,visto,data").eq("status","ignorado").like("motivo","Pagador não reconhecido%").order("quando",{ascending:false}).limit(60);
+  if(error){toast("Sem conexão. Tente de novo");return}const tem=new Set(CORA_MOV.map(m=>m.id));(data||[]).forEach(m=>{if(!tem.has(m.id))CORA_MOV.push({...m,status:"outro",motivo:""})});if(!(data||[]).length)toast("Nenhum Pix de outros pagadores");openCora()}
 async function coraOk(fm){
   const m=CORA_MOV.find(x=>x.id===fm.dataset.cora);if(!m)return;const d=Object.fromEntries(new FormData(fm).entries());
   const u=unitById(d.imv);if(!u){toast("Escolha a casa");return}const ref=d.ref||mk(cur.y,cur.m),item=d.item||"Aluguel",v=+m.valor||0,alu=+u.alu||0;
@@ -1268,9 +1277,9 @@ async function coraOk(fm){
   saveDoc("imoveis",u);
   m.status="ok";const{error}=await sb.from("cora_mov").update({status:"ok",imv:u.id,ref,comp,visto:true}).eq("id",m.id);if(error)toast("Baixa feita aqui; vou sincronizar depois");
   CORA_MOV=CORA_MOV.filter(x=>x!==m);cache();render();
-  if(coraCf().length)openCora();else openRecibo(comp);celebrate(v,u);
+  if(CORA_MOV.some(x=>["conferir","outro"].includes(x.status)))openCora();else openRecibo(comp);celebrate(v,u);
 }
-async function coraIgn(id){const m=CORA_MOV.find(x=>x.id===id);if(!m)return;const{error}=await sb.from("cora_mov").update({status:"ignorado",visto:true}).eq("id",id);if(error){toast("Sem conexão. Tente de novo");return}CORA_MOV=CORA_MOV.filter(x=>x!==m);render();if(coraCf().length||coraAu().length)openCora();else closeSheet();toast("Marcado como não sendo aluguel")}
+async function coraIgn(id){const m=CORA_MOV.find(x=>x.id===id);if(!m)return;const{error}=await sb.from("cora_mov").update({status:"ignorado",visto:true}).eq("id",id);if(error){toast("Sem conexão. Tente de novo");return}CORA_MOV=CORA_MOV.filter(x=>x!==m);render();if(CORA_MOV.some(x=>["conferir","outro"].includes(x.status))||coraAu().length)openCora();else closeSheet();toast("Marcado como não sendo aluguel")}
 async function coraSync(){toast("Lendo o extrato do Cora…");const r=await coraCall({acao:"sync"});if(!r.ok){toast(r.erro||"Não deu para ler o extrato");await loadCora();renderCora();return}
   await pull();await loadCora();render();renderCora();toast(r.novos?`${r.novos} Pix novo(s): ${r.auto} com baixa automática, ${r.conferir} para conferir`:"Nenhum Pix novo");if(sheetKind==="cora")openCora()}
 function renderCora(){const b=$("#coraBox");if(!b)return;const s=CORA_ST,n=coraCf().length;$("#coraN").textContent=n?` (${n} para conferir)`:s&&s.conectado?" · ligado":"";
@@ -1396,7 +1405,7 @@ function csvCaixa(){const qv=v=>`"${String(v??"").replace(/"/g,'""')}"`;return["
 
 /* ---------- eventos ---------- */
 const A={
-  tab:v=>{tab=v;document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="mais")renderMais();scrollTo(0,0)},
+  tab:v=>{tab=v;{const mm=$("main");if(mm)mm.scrollTop=0}document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="mais")renderMais();scrollTo(0,0)},
   mv:v=>{let m=cur.m+ +v,y=cur.y;if(m<0){m=11;y--}if(m>11){m=0;y++}cur={y,m};render()},
   open:v=>openUnit(v),close:()=>closeSheet(),
   cell:v=>{const u=unitById(sheetArg);if(!u)return;const k=mk(detY,+v),o=(u.pg||{})[k]||"",nx={"":"P",P:"A",A:"X",X:"",C:""}[o];const pg={...(u.pg||{})};if(nx)pg[k]=nx;else delete pg[k];u.pg=pg;saveDoc("imoveis",u);render();openUnit(u.id,true)},
@@ -1418,7 +1427,7 @@ const A={
   tplAdd:()=>{G.tpls=[...G.tpls,{nome:"Nova mensagem",quando:"",txt:"Olá, [NOME]!"}];saveG()},tplDel:v=>{G.tpls=G.tpls.filter((t,i)=>i!==+v);saveG()},
   reload:()=>location.reload(),pix:v=>openPix(v),pixCopy:()=>{const t=$("#pxTxt");if(t)navigator.clipboard.writeText(t.value).then(()=>toast("Código Pix copiado"),()=>toast("Não foi possível copiar"))},
   pixWa:v=>{const u=unitById(v),t=$("#pxTxt");if(!u||!t)return;const l=wa(u.tel,`Olá, ${first(u.inq)}! Segue o Pix copia e cola do aluguel (valor ${brl(+$("#fPix [name=v]").value||0)}). É só copiar e colar no app do banco, na opção Pix copia e cola:\n\n${t.value}`);if(l)window.open(l,"_blank","noopener")},
-  conv:v=>novoConvite(v),alMais:()=>{alAll=!alAll;renderInicio()},nOn:()=>notiOn(),nOff:()=>notiOff(),nTeste:()=>notiTeste(),nDis:()=>{lsSet("kn_noti_dis","1");render()},nVer:()=>{A.tab("mais");const d=$("#notiBox");if(d){d.closest("details").open=true;d.scrollIntoView({block:"start"})}},kpi:v=>{fCob=v;A.tab("cobranca");renderCob()},nextGo:v=>{const[a,x]=String(v).split("|");if(RO&&!RO_OK.has(a)){roMsg();return}if(A[a])A[a](x)},coraList:()=>openCora(),coraSync:()=>coraSync(),coraOff:()=>coraOff(),coraIgn:v=>coraIgn(v),coraRec:v=>openRecibo(v),sigDel:()=>sigDel(),cadOpen:v=>openCad(v),cadArq:v=>cadArq(v),acDel:v=>acDel(v),idxNow:()=>autoIdx(true),
+  conv:v=>novoConvite(v),alMais:()=>{alAll=!alAll;renderInicio()},nOn:()=>notiOn(),nOff:()=>notiOff(),nTeste:()=>notiTeste(),nDis:()=>{lsSet("kn_noti_dis","1");render()},nVer:()=>{A.tab("mais");const d=$("#notiBox");if(d){d.closest("details").open=true;d.scrollIntoView({block:"start"})}},kpi:v=>{fCob=v;A.tab("cobranca");renderCob()},nextGo:v=>{const[a,x]=String(v).split("|");if(RO&&!RO_OK.has(a)){roMsg();return}if(A[a])A[a](x)},coraList:()=>openCora(),coraOutros:()=>coraOutros(),coraSync:()=>coraSync(),coraOff:()=>coraOff(),coraIgn:v=>coraIgn(v),coraRec:v=>openRecibo(v),sigDel:()=>sigDel(),cadOpen:v=>openCad(v),cadArq:v=>cadArq(v),acDel:v=>acDel(v),idxNow:()=>autoIdx(true),
   ct:v=>openContrato(v),cf:v=>openConf(v),vi:v=>openVist(v),docOpen:v=>openDoc(v),docPdf:v=>docPdf(v),
   docCopy:v=>{const d=docsG.find(x=>x.id===v);if(!d)return;const t=String(d.md).replace(/^@@FOTOS:.*$/gm,"").replace(/\*\*/g,"").replace(/^#+\s|^>\s?/gm,"").replace(/\n{3,}/g,"\n\n");navigator.clipboard.writeText(t).then(()=>toast("Texto copiado"),()=>toast("Não foi possível copiar"))},
   docDel:v=>{const d=docsG.find(x=>x.id===v);delWithUndo("docs",docsG,v,"Documento");if(d&&d.imv)openUnit(d.imv,true)},
