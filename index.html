@@ -1177,7 +1177,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02k";
+const APPV="2026-12-02l";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
@@ -1630,6 +1630,9 @@ function setGate(m){gMode=m;{const o=$("#gOk");if(o&&!o.hidden){o.hidden=true;$(
   $("#gSub").textContent=su?"Crie sua conta com e-mail e senha.":rs?"Digite seu e-mail para receber o link.":np?"Escolha uma senha nova.":"Suas kitnets, no seu bolso.";
   $("#gAlt").textContent=m==="login"?"Criar conta":"Voltar para entrar";$("#gAlt").dataset.v=m==="login"?"signup":"login";}
 A.gMode=v=>setGate(v);
+/* liga cada rótulo ao seu campo (leitor de tela e toque no rótulo) */
+let lblN=0,lblT;function linkLabels(){document.querySelectorAll("label:not([for])").forEach(l=>{if(l.querySelector("input,select,textarea"))return;let e=l.nextElementSibling;if(!e||!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))return;if(!e.id)e.id="kf"+(++lblN);l.htmlFor=e.id})}
+try{new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(linkLabels,30)}).observe(document.body,{childList:true,subtree:true})}catch(e){}linkLabels();
 A.irOpen=()=>{IRS.aberto=null;openIR()};A.irMes=v=>{IRS.aberto=IRS.aberto===+v?null:+v;renderIR()};A.irCsv=()=>irCsv();A.irCopy=()=>irCopy();
 A.gOkEntrar=()=>{const m=$("#gOk").dataset.mail||"";setGate("login");$("#fLogin [name=email]").value=m;$("#fLogin [name=senha]").focus()};
 A.gOkReenviar=async()=>{const m=$("#gOk").dataset.mail;try{const{error}=await sb.auth.resend({type:"signup",email:m,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?"Espere um minuto e tente de novo":"E-mail reenviado")}catch(e){toast("Não deu para reenviar agora")}};
