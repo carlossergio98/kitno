@@ -130,7 +130,7 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
 form label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:14px 0}.ck input{width:22px;height:22px;min-height:22px;flex:none}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--acc,#FFE600);color:#111;border:1.5px solid #111;border-radius:14px;padding:14px;font:700 16px "Hanken Grotesk",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .qrbox{background:#fff;border-radius:12px;padding:10px;max-width:280px;margin:10px auto}.qrbox svg{width:100%;height:auto;display:block}
-body.ro [data-a="edit"][data-v=""],body.ro #fMod,body.ro #locBox,body.ro #acBox,body.ro #coraBox,body.op [data-a="edit"][data-v=""],body.op #fMod,body.op #locBox,body.op #acBox,body.op #coraBox,body.op #cadBox{display:none}
+body.ro [data-a="edit"][data-v=""],body.ro #fMod,body.ro #locBox,body.ro #acBox,body.ro #coraBox,body.op [data-a="edit"][data-v=""],body.op #fMod,body.op #locBox,body.op #acBox,body.op #coraBox,body.op #cadBox,body.ro #assBox,body.op #assBox{display:none}
 form label.fbtn{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
 
 /* ===== Design 2: cada cor tem um significado =====
@@ -260,6 +260,9 @@ header{flex:none}
 main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 
 
+/* ===== assinatura eletrônica ===== */
+.asl{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.asl li{display:grid;gap:6px;padding:10px;border-radius:12px;background:var(--plane)}
+.asl .chip{display:inline-flex;align-items:center;margin-top:4px}.asscard{border:1.5px solid color-mix(in srgb,var(--acc) 70%,var(--line))}
 /* ===== Mais em blocos + acessibilidade ===== */
 .hint{font-size:14.5px}
 .btn{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 30%,transparent),0 2px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
@@ -356,6 +359,7 @@ html[data-letra="g"] .tabs button,html[data-letra="gg"] .tabs button{font-size:1
     <details><summary>Notificações no celular<span id="notiN"></span></summary><div id="notiBox"></div></details>
     <details><summary>Banco Cora (baixa automática do Pix)<span id="coraN"></span></summary><div id="coraBox"></div></details>
     <details><summary>Cadastros recebidos<span id="cadN"></span></summary><div id="cadBox"></div></details>
+    <details><summary>Assinaturas eletrônicas</summary><div id="assBox"></div></details>
     <details><summary>Locadores (quem recebe o aluguel)</summary><div id="locBox"></div></details>
     <details><summary>Acessos (quem pode consultar)</summary><div id="acBox"></div></details>
     <details><summary>Diário de serviços</summary><div class="chips" id="fDi"></div><div id="diBox"></div><div class="wrap"><button class="btn dark" data-a="svNew" data-v="">+ Registrar serviço</button><button class="btn" data-a="diRel">Copiar relatório</button></div></details>
@@ -994,9 +998,13 @@ const PDFC={};
 function openDoc(id){
   const d=docsG.find(x=>x.id===id);if(!d)return;
   openSheet(`${head(esc(d.tipo),esc(d.imv||"Geral")+" · "+fmtD(d.data))}<div class="wrap"><button class="btn pri" data-a="docPdf" data-v="${esc(d.id)}" id="bPdf">${PDFC[d.id]?"Compartilhar PDF":"Baixar PDF"}</button><button class="btn" data-a="docCopy" data-v="${esc(d.id)}">Copiar texto</button>${d.imv?`<button class="btn" data-a="open" data-v="${esc(d.imv)}">Ver imóvel</button>`:""}</div>
-  <p class="hint">Para assinar pelo gov.br: baixe o PDF, abra o Assinador gov.br (assinador.iti.br), envie o arquivo e assine. Depois mande o PDF assinado para a outra parte assinar também.</p><div class="docv" id="docv">${md2html(d.md)}</div><div class="wrap"><button class="btn del" data-a="docDel" data-v="${esc(d.id)}">Excluir documento</button></div>`,"doc",id);
-  loadFotos($("#docv"));
+  ${assPode(d)?`<div class="card asscard"><div class="ph" style="align-items:center"><div><b>✍️ Assinatura eletrônica</b><br><span class="hint">Cada pessoa assina pelo celular, com o dedo. Fica registrado IP, aparelho, data e hora.</span></div></div><div id="assDoc"><p class="hint">Carregando…</p></div><div class="wrap"><button class="btn pri" data-a="assPedir" data-v="${esc(d.id)}">Pedir assinatura</button></div></div>`:""}
+  <details class="fsec"><summary>Prefere assinar pelo gov.br?</summary><p class="hint">Baixe o PDF, abra o Assinador gov.br (assinador.iti.br), envie o arquivo e assine. Depois mande o PDF assinado para a outra parte assinar também.</p></details><div class="docv" id="docv">${md2html(d.md)}</div><div class="wrap"><button class="btn del" data-a="docDel" data-v="${esc(d.id)}">Excluir documento</button></div>`,"doc",id);
+  loadFotos($("#docv"));if(assPode(d))assCarrega(d.id);
 }
+async function pdfBlob(d){if(PDFC[d.id])return PDFC[d.id];const pm=await pdfLib();const paths=[...String(d.md).matchAll(/^@@FOTOS:(.+)$/gm)].flatMap(m=>m[1].split("|"));const imgs=await fotosData(paths);
+  const dd={pageSize:"A4",pageMargins:[56,50,56,56],info:{title:d.nome},content:md2pdf(d.md,imgs),defaultStyle:{fontSize:10.5,lineHeight:1.2},styles:{h1:{fontSize:14,bold:true,alignment:"center",margin:[0,0,0,14]},h2:{fontSize:11,bold:true,margin:[0,10,0,6]}},footer:(p,n)=>({text:`${p}/${n}`,alignment:"right",fontSize:8,color:"#888888",margin:[0,16,56,0]})};
+  const blob=await new Promise(r=>pm.createPdf(dd).getBlob(r));PDFC[d.id]=blob;return blob}
 async function docPdf(id){
   const d=docsG.find(x=>x.id===id);if(!d)return;const name=slug(d.nome)+".pdf";
   if(PDFC[id]){saveBlob(name,PDFC[id]);return}
@@ -1202,10 +1210,10 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02n";
+const APPV="2026-12-02o";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
-const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
+const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
 const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
 async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync("Consulta · casas liberadas para você")}
@@ -1332,6 +1340,55 @@ function irCsv(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),q=v=>`"${String(v??"")
 function irCopy(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),modo=irModo(k),x=M[IRS.aberto??(IRS.y===cur.y?cur.m:11)];
   const t=`Aluguel ${MES[x.i]}/${IRS.y} · ${locFull(k)}\n`+x.pag.map(p=>`- ${p.imv} ${p.nome}${p.cpf?" (CPF "+p.cpf+")":""}: R$ ${num(p.v)}`).join("\n")+`\nTotal recebido: R$ ${num(x.rend)}`+(x.ded?`\nDeduções: R$ ${num(x.ded)}`:"")+(modo==="pf"&&IRS.y>=2026?`\nImposto estimado: R$ ${num(x.pagar)}${x.pagar?" até "+fmtD(x.venc):""}`:"");
   navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("Não foi possível copiar"))}
+
+/* ---------- assinatura eletrônica ---------- */
+const ASS_FN=()=>SB_URL+"/functions/v1/assinar";
+const assPode=d=>!MBR()&&!!d&&/contrato|confiss|aditivo|distrato|termo|acordo/i.test(d.tipo+" "+d.nome);
+const assLink=t=>`${location.origin}/assinar.html#${t}`;
+const ASSP=["Locatário","Locador","Fiador","Devedor","Credor","Testemunha","Procurador"];
+const assCardP=(p,i)=>`<div class="card pc as"><div class="ph" style="align-items:center"><b>Pessoa ${i+1}</b><button class="x" type="button" data-a="assDel" aria-label="Remover pessoa">×</button></div>
+  <label>Nome completo</label><input data-k="nome" value="${esc(p.nome||"")}" autocomplete="off">
+  <div class="two"><div><label>CPF ou CNPJ</label><input data-k="doc" inputmode="numeric" value="${esc(p.doc||"")}" autocomplete="off"></div><div><label>WhatsApp</label><input data-k="tel" type="tel" value="${esc(p.tel||"")}"></div></div>
+  <label>Assina como</label><select data-k="papel">${ASSP.map(x=>`<option${x===p.papel?" selected":""}>${x}</option>`).join("")}</select></div>`;
+async function assSessao(){if(!sb)return null;const{data}=await sb.auth.getSession();return data&&data.session&&data.session.access_token}
+function openAssPedir(id){
+  if(MBR()){roMsg();return}const d=docsG.find(x=>x.id===id);if(!d)return;const u=d.imv?unitById(d.imv):null,conf=/confiss/i.test(d.tipo);
+  const P=[];if(u){fichaDe(u).forEach(p=>P.push({nome:p.nome,doc:p.cpf,tel:p.tel,papel:conf?"Devedor":"Locatário"}));const L=locOf(u);const ln=L.nome||G.dados.nome;if(ln)P.push({nome:ln,doc:L.cnpj||L.cpf||G.dados.cpf||"",tel:L.tel||G.dados.tel||"",papel:conf?"Credor":"Locador"})}
+  if(!P.length)P.push({papel:"Locatário"});
+  openSheet(`${head("Pedir assinatura",esc(d.tipo))}<form id="fAss" data-id="${esc(d.id)}"><p class="hint">Confira quem vai assinar. Cada pessoa recebe um link próprio pelo WhatsApp, lê o documento, digita o CPF e assina com o dedo.</p>
+  <div id="asP">${P.map(assCardP).join("")}</div><div class="wrap"><button class="btn sm" type="button" data-a="assAdd">+ Pessoa (fiador, testemunha…)</button></div>
+  <p class="hint">Com o CPF preenchido, só quem souber esse CPF consegue assinar. Depois que o pedido é enviado, o texto do documento não pode mais ser mudado.</p>
+  <p class="err" id="assErr"></p><div class="wrap"><button class="btn pri" type="submit" style="width:100%">Criar links de assinatura</button></div></form>`,"ass",id)}
+async function saveAss(fm){
+  const d=docsG.find(x=>x.id===fm.dataset.id);if(!d)return;const err=$("#assErr"),btn=fm.querySelector("[type=submit]");err.textContent="";
+  const pess=[...fm.querySelectorAll(".pc.as")].map(c=>{const o={};c.querySelectorAll("[data-k]").forEach(i=>o[i.dataset.k]=i.value.trim());return o}).filter(o=>o.nome);
+  if(!pess.length){err.textContent="Coloque pelo menos uma pessoa.";return}
+  for(const p of pess){const dg=digits(p.doc);if(dg&&dg.length!==11&&dg.length!==14){err.textContent=`Confira o CPF/CNPJ de ${p.nome}.`;return}}
+  const t=await assSessao();if(!t){err.textContent="Precisa de internet e estar com a conta aberta.";return}
+  btn.disabled=true;btn.textContent="Preparando o PDF…";
+  try{const blob=await pdfBlob(d);const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
+    btn.textContent="Criando os links…";
+    const r=await fetch(ASS_FN(),{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+t},body:JSON.stringify({acao:"criar",doc_id:d.id,titulo:d.nome,tipo:d.tipo,imv:d.imv||"",md:d.md,pdf:b64,assinantes:pess})}).then(x=>x.json());
+    if(!r.ok)throw new Error(r.erro||"erro");
+    toast("Links de assinatura criados");openAssEnviar(d.id,r.id)}
+  catch(e){btn.disabled=false;btn.textContent="Criar links de assinatura";err.textContent=/[a-zà-ú]{4}/i.test(e.message)&&e.message!=="erro"?e.message:"Não deu certo. Confira a internet e tente de novo."}}
+const assMsg=(p,a)=>`Olá, ${first(p.nome)}! Segue o documento "${a.titulo}" para você assinar pelo celular. É rápido: leia, confirme seu CPF e assine com o dedo.\n${assLink(p.token)}`;
+const assSt=p=>p.status==="assinado"?`<span class="chip on" style="height:28px">✓ Assinou ${p.assinado?fmtD(p.assinado.slice(0,10)):""}</span>`:p.status==="visto"?`<span class="chip" style="height:28px">👀 Abriu</span>`:`<span class="chip" style="height:28px">Aguardando</span>`;
+function assLinhas(a){const pend=a.status==="pendente";return`<ul class="asl">${(a.assinantes||[]).sort((x,y)=>x.ordem-y.ordem).map(p=>{const w=wa(p.tel,assMsg(p,a));return`<li><div><b>${esc(p.nome)}</b> <span class="hint">· ${esc(p.papel||"")}</span><br>${assSt(p)}</div>${pend&&p.status!=="assinado"?`<div class="wrap">${w?`<a class="btn sm" href="${esc(w)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>`:""}<button class="btn sm" data-a="assCopy" data-v="${esc(p.token)}">Copiar link</button>${/locador|credor/i.test(p.papel||"")?`<a class="btn sm" href="${esc(assLink(p.token))}" target="_blank" rel="noopener">Assinar agora</a>`:""}</div>`:""}</li>`}).join("")}</ul>
+  <div class="wrap">${a.status==="concluido"?`<button class="btn pri" data-a="assBaixar" data-v="${esc(a.id)}">Baixar PDF assinado</button>`:""}<a class="btn sm" href="verificar.html#${esc(a.codigo)}" target="_blank" rel="noopener">Código ${esc(a.codigo)}</a>${pend?`<button class="btn sm del" data-a="assCancel" data-v="${esc(a.id)}">Cancelar pedido</button>`:""}</div>`}
+let ASSC={};
+async function assBusca(q){if(!sb||!user)return[];const{data,error}=await q;if(error)return[];(data||[]).forEach(a=>ASSC[a.id]=a);return data||[]}
+const ASSCOLS="id,titulo,tipo,imv,doc_id,status,codigo,criado,concluido,final_path,assinantes(token,nome,papel,tel,status,assinado,ordem)";
+async function assCarrega(docId){const b=$("#assDoc");if(!b)return;const L=await assBusca(sb?sb.from("assinaturas").select(ASSCOLS).eq("doc_id",docId).order("criado",{ascending:false}):null);
+  if(!$("#assDoc"))return;b.innerHTML=L.length?L.map(a=>`<div class="assp ${a.status}"><p class="hint">${a.status==="concluido"?"✅ Assinado por todos em "+fmtD(String(a.concluido).slice(0,10)):a.status==="cancelado"?"Cancelado":"⏳ Pedido enviado em "+fmtD(String(a.criado).slice(0,10))}</p>${a.status==="cancelado"?"":assLinhas(a)}</div>`).join(""):`<p class="hint">Ainda não foi enviado para assinatura.</p>`;
+  const pend=L.some(a=>a.status==="pendente");const pb=document.querySelector('[data-a="assPedir"]');if(pb)pb.textContent=L.length?(pend?"Pedir de novo (novo pedido)":"Pedir nova assinatura"):"Pedir assinatura"}
+async function openAssEnviar(docId,assId){const L=await assBusca(sb.from("assinaturas").select(ASSCOLS).eq("id",assId));const a=L[0];if(!a){openDoc(docId);return}
+  openSheet(`${head("Enviar para assinar",esc(a.titulo))}<p>Pronto! Agora mande o link de cada pessoa. <b>Cada link é pessoal</b>: só serve para aquela pessoa.</p>${assLinhas(a)}<p class="hint">Você recebe um aviso quando cada um assinar. O PDF final, com a página de registro das assinaturas, fica disponível aqui e no documento.</p><div class="wrap"><button class="btn" data-a="docOpen" data-v="${esc(docId)}">Voltar ao documento</button></div>`,"assEnv",assId)}
+async function openAssLista(){if(!sb||!user){toast("Precisa de internet");return}const b=$("#assBox");if(!b)return;b.innerHTML=`<p class="hint">Carregando…</p>`;
+  const L=await assBusca(sb.from("assinaturas").select(ASSCOLS).order("criado",{ascending:false}).limit(60));
+  b.innerHTML=L.length?L.map(a=>`<div class="card"><b>${esc(a.titulo)}</b><p class="hint">${a.status==="concluido"?"✅ Assinado por todos":a.status==="cancelado"?"Cancelado":"⏳ Aguardando "+(a.assinantes||[]).filter(p=>p.status!=="assinado").length+" de "+(a.assinantes||[]).length}</p>${a.status==="cancelado"?"":assLinhas(a)}${a.doc_id&&docsG.some(x=>x.id===a.doc_id)?`<div class="wrap"><button class="btn sm" data-a="docOpen" data-v="${esc(a.doc_id)}">Ver documento</button></div>`:""}</div>`).join(""):`<p class="hint">Nenhum documento enviado para assinatura ainda. Abra um contrato ou uma confissão de dívida e toque em <b>Pedir assinatura</b>.</p>`}
+async function assBaixar(id){const a=ASSC[id];if(!a||!a.final_path){toast("Ainda não está pronto");return}toast("Baixando…");const{data,error}=await sb.storage.from("assinaturas").download(a.final_path);if(error||!data){toast("Não consegui baixar. Confira a internet.");return}saveBlob(slug(a.titulo)+"-assinado.pdf",new Blob([data],{type:"application/pdf"}))}
+async function assCancel(id,t){const a=ASSC[id];if(!a)return;if(t&&!t.dataset.sure){t.dataset.sure="1";t.textContent="Toque de novo para cancelar";setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent="Cancelar pedido"}},4000);return}const{error}=await sb.from("assinaturas").update({status:"cancelado"}).eq("id",id);if(error){toast("Não consegui cancelar");return}toast("Pedido cancelado");if(sheetKind==="doc")openDoc(sheetArg);else if($("#assBox"))openAssLista()}
 
 /* link de cadastro do inquilino */
 let CADS=[];
@@ -1539,6 +1596,7 @@ function notiAlert(al){if(NOTI.st==="ligado"||NOTI.st==="semsuporte"||NOTI.st===
 function setBadge(n){try{if("setAppBadge" in navigator){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 function rota(h){h=String(h||"").replace(/^.*#/,"");if(!h)return;if(["inicio","imoveis","cobranca","caixa","mais"].includes(h)){A.tab(h);if(h==="cobranca"){fCob="Atrasados";renderCob()}}
   else if(h==="cadastros"){A.tab("mais");const d=$("#cadBox");if(d&&d.closest("details"))maisGo(d.closest("details"))}
+  else if(h==="assinaturas"){A.tab("mais");const d=$("#assBox");if(d){maisGo(d.closest("details"));openAssLista()}}
   else if(h==="cora"){loadCora().then(()=>{render();openCora()})}
   else if(h.startsWith("recibo=")){const cp=decodeURIComponent(h.slice(7));const go=()=>{if(lanc.some(l=>l.comp===cp)){openRecibo(cp);return true}return false};if(!go())pull().then(()=>{if(!go())toast("Não achei esse recibo. Veja em Pix recebidos")})}
   try{history.replaceState(null,"",location.pathname)}catch(e){}}
@@ -1632,6 +1690,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=f
   if(/^fOnb[123]$/.test(id)){if(OP){toast("Isso só o dono da conta faz");return}saveOnb(fm);return}
   if(OP&&(fm.dataset.loc||fm.dataset.cora||["fCoraCon","fAcesso","fCad","fMod"].includes(id))){toast("Isso só o dono da conta faz");return}
   if(fm.dataset.loc){saveLoc(fm);return}if(fm.dataset.cora){coraOk(fm);return}if(id==="fCoraCon"){coraCon(fm);return}if(id==="fCad"){saveCad(fm,e.submitter&&e.submitter.value);return}if(id==="fAcesso"){saveAcesso(fm);return}if(id==="fPix")return;
+  if(id==="fAss"){if(MBR()){roMsg();return}saveAss(fm);return}
   if(id==="fPag")savePag(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
   else if(id==="fCt")genContrato(fm);else if(id==="fCf")genConf(fm);else if(id==="fVi")saveVist();else if(id==="fSv")saveServ(fm);else if(id==="fMod")saveMod(fm);
   else if(id==="fDados"){G.dados={...G.dados,...Object.fromEntries(new FormData(fm).entries())};saveG();toast("Dados salvos")}
@@ -1665,7 +1724,7 @@ A.tema=v=>{try{if(v==="auto")localStorage.removeItem("kn_tema");else localStorag
 
 /* ---------- Mais em blocos ---------- */
 const MAIS=[
- ["Do dia a dia",[["Resumo da carteira","📊","Números dos seus imóveis","resumo"],["Cadastros recebidos","📝","Fichas que chegaram","cadBox","cadN"],["Diário de serviços","🔧","Consertos e serviços","diBox"],["Fornecedores","👷","Quem presta serviço","fornBox"],["Lixeira","🗑️","Recuperar o que apagou","lixo"]]],
+ ["Do dia a dia",[["Resumo da carteira","📊","Números dos seus imóveis","resumo"],["Cadastros recebidos","📝","Fichas que chegaram","cadBox","cadN"],["Assinaturas","✍️","Contratos para assinar","assBox"],["Diário de serviços","🔧","Consertos e serviços","diBox"],["Fornecedores","👷","Quem presta serviço","fornBox"],["Lixeira","🗑️","Recuperar o que apagou","lixo"]]],
  ["Configurar",[["Meus dados","👤","Nome, CPF, Pix","fDados"],["Locadores","🏢","Quem recebe o aluguel","locBox"],["Multa, juros e prazos","⚖️","Regras de atraso","fRegras"],["Mensagens do WhatsApp","💬","Textos de cobrança","tplBox"],["Modelos de contrato","📄","Contrato e confissão","fMod"],["Índices de reajuste","📈","IPCA, IGP-M, INPC","idxForm"],["Banco Cora","🏦","Baixa automática do Pix","coraBox","coraN"],["Notificações","🔔","Avisos no celular","notiBox","notiN"],["Acessos","🔑","Quem pode consultar","acBox"],["Listas","📋","Categorias e formas","fListas"],["Aparência e letra","🔠","Claro, escuro, letra maior","temaBox"]]],
  ["Ajuda e conta",[["Ajuda e sugestões","🙋","Falar com o Carlos","supBtn"],["Backup","💾","Baixar cópia dos dados","expCsv"],["Minha conta","⚙️","E-mail e sair","contaInfo"]]]];
 const mDet=id=>{const e=document.getElementById(id)||document.querySelector(`[data-a="${id}"]`);return e?e.closest("#v-mais>details"):null};
@@ -1674,7 +1733,9 @@ function maisMenu(){const v=$("#v-mais");if(!v)return;v.classList.remove("sec");
   const m=$("#mMenu");if(!m)return;
   m.innerHTML=MAIS.map(([g,it])=>{const t=it.filter(([, , ,id])=>{const d=mDet(id),el=document.getElementById(id);return d&&(!el||mVis(el)||id==="resumo"||id==="lixo")}).map(([n,ic,sub,id,bd])=>{const b=bd&&$("#"+bd)?($("#"+bd).textContent.match(/\((\d+)/)||[])[1]:"";return`<button class="mTile" data-a="mAbrir" data-v="${id}"><span class="mi" aria-hidden="true">${ic}</span><b>${esc(n)}</b><small>${esc(sub)}</small>${b?`<span class="mb">${b}</span>`:""}</button>`}).join("");return t?`<p class="mGrp">${esc(g)}</p><div class="mGrid">${t}</div>`:""}).join("")+`<p class="mGrp">Sair</p><div class="mGrid"><button class="mTile sair" data-a="sair"><span class="mi" aria-hidden="true">🚪</span><b>Sair da conta</b></button></div>`}
 function maisGo(d){const v=$("#v-mais");if(!d||!v)return;v.querySelectorAll(":scope>details").forEach(x=>x.classList.toggle("mOn",x===d));d.open=true;v.classList.add("sec");$("#mBack").hidden=false;const s=d.querySelector("summary");$("#mTit").textContent=s?s.firstChild.textContent.trim():"";const mm=$("main");if(mm)mm.scrollTop=0}
-A.mAbrir=id=>maisGo(mDet(id));
+A.mAbrir=id=>{maisGo(mDet(id));if(id==="assBox")openAssLista()};
+A.assPedir=v=>openAssPedir(v);A.assAdd=()=>{const b=$("#asP");if(b)b.insertAdjacentHTML("beforeend",assCardP({papel:"Fiador"},b.querySelectorAll(".pc").length))};A.assDel=(v,t)=>t.closest(".pc").remove();
+A.assCopy=v=>navigator.clipboard.writeText(assLink(v)).then(()=>toast("Link copiado"),()=>toast("Não foi possível copiar"));A.assBaixar=v=>assBaixar(v);A.assCancel=(v,t)=>assCancel(v,t);
 A.mVoltar=()=>{maisMenu();const mm=$("main");if(mm)mm.scrollTop=0};
 function letraApply(){const l=lsRaw("kn_letra")||"",r=document.documentElement;if(l)r.dataset.letra=l;else delete r.dataset.letra;const b=$("#letraBox");if(b)b.innerHTML=[["","Normal"],["g","Grande"],["gg","Bem grande"]].map(([k,n])=>`<button class="chip${k===l?" on":""}" data-a="letra" data-v="${k}">${n}</button>`).join("")}
 A.letra=v=>{try{if(v)localStorage.setItem("kn_letra",v);else localStorage.removeItem("kn_letra")}catch(e){}letraApply();toast(v?"Letra maior ligada":"Letra normal")};
