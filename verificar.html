@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFE600">
+<title>Verificar documento assinado · Kitnô</title>
+<meta name="description" content="Confira se um documento assinado pelo Kitnô é autêntico e não foi alterado.">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#111110;--mute:#5d5d58;--line:#dcdcd5;--bg:#f6f6f2;--card:#fff;--acc:#FFE600;--late:#b42318;--ok:#1d7a3a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:18px 16px 48px}.logo{height:40px;display:block;margin:4px 0 16px}
+h1{font-size:25px;line-height:1.2;margin:0 0 8px}p{margin:0 0 12px}.hint{color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input[type=text]{width:100%;min-height:54px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;font:20px/1 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;background:#fff}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:54px;border-radius:14px;border:0;background:var(--acc);color:#111;font:800 18px -apple-system,sans-serif;cursor:pointer;box-shadow:inset 0 0 0 2px #111,0 3px 0 #111;margin-top:10px}
+.drop{border:2px dashed #b9b8ad;border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:#fff}
+.res{border-radius:16px;padding:16px;margin:16px 0}.res.ok{background:#e3f4e7;border:1.5px solid var(--ok)}.res.no{background:#fbe6e3;border:1.5px solid var(--late)}.res.wait{background:#fff6cc;border:1.5px solid #b89a00}
+.res h2{margin:0 0 6px;font-size:20px}ul{padding:0;list-style:none;margin:10px 0 0;display:grid;gap:8px}li{background:#fff;border-radius:10px;padding:8px 10px;font-size:15px}
+code{font-size:12px;word-break:break-all;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="logo.png" alt="Kitnô">
+<h1>Verificar documento assinado</h1>
+<p class="hint">Digite o código que aparece no rodapé do documento, ou escolha o arquivo PDF para conferir se ele foi alterado.</p>
+<div class="card">
+  <form id="f"><label for="c">Código de verificação</label><input type="text" id="c" placeholder="XXXX-XXXX-XX" maxlength="12" autocomplete="off"><button class="btn">Verificar</button></form>
+  <p class="hint" style="text-align:center;margin:14px 0 8px">ou</p>
+  <div class="drop" id="drop" role="button" tabindex="0">📄 Escolher o arquivo PDF<br><span class="hint">O arquivo não sai do seu aparelho: só a impressão digital dele é conferida.</span></div>
+  <input type="file" id="arq" accept="application/pdf" hidden>
+</div>
+<div id="out" aria-live="polite"></div>
+<script>
+(()=>{
+const FN="https://mcxwnmgcebqzqvhxywbx.supabase.co/functions/v1/assinar",$=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const quando=iso=>iso?new Date(iso).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).replace(","," às"):"";
+const call=b=>fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({ok:false,erro:"Sem internet. Tente de novo."}));
+function mostra(r,arqHash){const o=$("#out");
+  if(!r.ok){o.innerHTML=`<div class="res no"><h2>✗ Não encontrado</h2><p>${esc(r.erro)}</p>${arqHash?"<p>Se você escolheu um arquivo, ele pode ter sido alterado depois da assinatura, ou não foi assinado pelo Kitnô.</p>":""}</div>`;return}
+  const conc=r.status==="concluido",qual=arqHash?(arqHash===r.final_hash?"Este é o arquivo final assinado, sem nenhuma alteração.":arqHash===r.pdf_hash?"Este é o documento original enviado para assinatura, sem alteração.":""):"";
+  o.innerHTML=`<div class="res ${conc?"ok":r.status==="cancelado"?"no":"wait"}"><h2>${conc?"✓ Documento autêntico":r.status==="cancelado"?"✗ Pedido cancelado":"⏳ Assinatura em andamento"}</h2>
+  <p><b>${esc(r.titulo)}</b></p>${qual?`<p>${qual}</p>`:""}
+  <p class="hint">Código ${esc(r.codigo)} · enviado em ${quando(r.criado)}${conc?` · concluído em ${quando(r.concluido)}`:""}</p>
+  <ul>${r.assinantes.map(s=>`<li><b>${esc(s.nome)}</b> · ${esc(s.papel||"")}${s.doc?` · ${esc(s.doc)}`:""}<br>${s.status==="assinado"?`✓ Assinou em ${quando(s.assinado)}`:"Ainda não assinou"}</li>`).join("")}</ul>
+  <p class="hint" style="margin-top:12px">Impressão digital do original:<br><code>${esc(r.pdf_hash)}</code>${r.final_hash?`<br>Do arquivo final assinado:<br><code>${esc(r.final_hash)}</code>`:""}</p></div>`}
+$("#f").addEventListener("submit",async e=>{e.preventDefault();$("#out").innerHTML="<p class='hint'>Conferindo…</p>";mostra(await call({acao:"verificar",codigo:$("#c").value}))});
+$("#drop").onclick=()=>$("#arq").click();$("#drop").onkeydown=e=>{if(e.key==="Enter")$("#arq").click()};
+$("#arq").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#out").innerHTML="<p class='hint'>Conferindo o arquivo…</p>";
+  const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer()))].map(x=>x.toString(16).padStart(2,"0")).join("");mostra(await call({acao:"verificar",hash:h}),h)};
+const c=decodeURIComponent((location.hash||"").slice(1));if(c){$("#c").value=c;$("#f").requestSubmit()}
+})();
+</script>
+</main>
+</body>
+</html>
