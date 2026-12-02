@@ -125,7 +125,6 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
 .dfotos,.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0 10px}.dfotos img,.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#ecece8}
 .vit{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px;margin-top:6px}.vit input[data-f=obs]{grid-column:1/-1}
 .db{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-top:10px}.db [data-k=desc]{grid-column:1/-1}
-.fsec{margin:18px 0 6px}h3.fsec{font-size:17px}details.fsec{border-top:1px solid var(--line);padding-top:10px}details.fsec summary{font-weight:700;cursor:pointer;padding:6px 0}.req{color:var(--late);font-weight:800}#fEdit .two .full{grid-column:1/-1}
 .onbbar{height:6px;border-radius:6px;background:var(--line);margin:0 0 14px;overflow:hidden}.onbbar i{display:block;height:100%;background:var(--gold,#F2B705);border-radius:6px}
 form label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:14px 0}.ck input{width:22px;height:22px;min-height:22px;flex:none}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--acc,#FFE600);color:#111;border:1.5px solid #111;border-radius:14px;padding:14px;font:700 16px "Hanken Grotesk",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -314,7 +313,6 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
     <div id="cxList"></div>
     <h3 id="cxYearT"></h3>
     <div class="scroll" id="cxYear"></div>
-    <div class="card" id="cxIr" style="margin:18px 0"></div>
     <h3 id="cxDreT"></h3>
     <div class="scroll" id="cxDre"></div>
   </section>
@@ -341,7 +339,6 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
     <details><summary>Ajuda e sugestões</summary><p class="hint">Achou um erro, ficou com dúvida ou teve uma ideia? Fala direto comigo pelo WhatsApp. Se for erro, mande um print da tela.</p><div class="wrap"><a class="btn pri" id="supBtn" href="https://wa.me/5511954567459" target="_blank" rel="noopener">Falar com o Carlos</a><a class="btn" href="https://www.kitno.com.br/termos/" target="_blank" rel="noopener">Termos de uso</a><a class="btn" href="https://www.kitno.com.br/privacidade/" target="_blank" rel="noopener">Privacidade</a></div></details>
     <details><summary>Minha conta</summary><p class="hint" id="contaInfo"></p><div class="wrap"><button class="btn" data-a="sair">Sair da conta</button></div></details>
     <details><summary>Backup</summary><p class="hint">Os dados ficam no banco do app, com cópia neste aparelho, e toda segunda sai um backup para o seu Google Drive.</p><div class="wrap"><button class="btn" data-a="expCsv">Baixar caixa (.csv)</button><button class="btn" data-a="expJson">Baixar backup (.json)</button><button class="btn" data-a="cpJson">Copiar backup</button></div></details>
-    <div class="wrap" style="margin:22px 0 8px"><button class="btn" style="width:100%" data-a="sair">Sair da conta</button></div>
   </section>
 </main>
 
@@ -356,8 +353,7 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
 <div class="gate" id="gate" hidden><div class="box">
   <img src="logo.png" alt="Kitnô" style="width:100%;max-width:280px;display:block;margin:0 0 18px"><p id="gSub">Suas kitnets, no seu bolso.</p>
   <form id="fLogin"><div id="gMail"><label>E-mail</label><input name="email" type="email" autocomplete="username" required></div><div id="gPass"><label id="gPassL">Senha</label><input name="senha" type="password" autocomplete="current-password" minlength="6"></div><label class="ck" id="gTermos" hidden><input type="checkbox" name="termos" value="1"> <span>Li e aceito os <a href="https://www.kitno.com.br/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="https://www.kitno.com.br/privacidade/" target="_blank" rel="noopener">Política de privacidade</a></span></label><div class="err" id="gErr"></div><button class="btn pri" type="submit" id="gBtn" style="width:100%">Entrar</button></form>
-  <div id="gOk" hidden><div style="font-size:54px;line-height:1">📬</div><h2 style="margin:10px 0 6px">Confira seu e-mail</h2><p>Enviamos um link de confirmação para <b id="gOkMail"></b>. Abra o e-mail, toque em <b>Confirmar</b> e volte aqui para entrar.</p><p class="hint">Não chegou? Olhe a caixa de spam ou promoções. Pode levar alguns minutos.</p><div class="wrap" style="flex-direction:column;align-items:stretch"><a class="btn pri" id="gOkGmail" href="https://mail.google.com/" target="_blank" rel="noopener">Abrir meu e-mail</a><button class="btn" data-a="gOkEntrar">Já confirmei, quero entrar</button><button class="linkb" data-a="gOkReenviar">Reenviar o e-mail</button></div></div>
-  <div class="wrap" style="justify-content:space-between" id="gLinks"><button class="linkb" data-a="gMode" data-v="signup" id="gAlt">Criar conta</button><button class="linkb" data-a="gMode" data-v="reset">Esqueci a senha</button></div>
+  <div class="wrap" style="justify-content:space-between"><button class="linkb" data-a="gMode" data-v="signup" id="gAlt">Criar conta</button><button class="linkb" data-a="gMode" data-v="reset">Esqueci a senha</button></div>
 </div></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden>Desfazer</button></div>
@@ -580,8 +576,6 @@ function renderCaixa(){
   const CK=[...new Set([...LKEYS(),...lanc.filter(l=>l.tipo==="E"&&l.imv&&(l.data||"").startsWith(String(y))).map(l=>recOf(l.imv)).filter(Boolean)])],NC=CK.length+2,rows=[],T=Array(NC).fill(0);
   for(let i=0;i<12;i++){const kk=mk(y,i),V=Array(NC).fill(0);for(const l of lanc){if(l.tipo!=="E"||(l.data||"").slice(0,7)!==kk)continue;const v=+l.valor||0,r=l.imv?recOf(l.imv):"",j=CK.indexOf(r);V[j<0?NC-2:j]+=v;V[NC-1]+=v}V.forEach((v,j)=>T[j]+=v);if(V[NC-1]||i===m)rows.push(`<tr><td>${MES[i]}</td>${V.map(v=>`<td>${brl(v)}</td>`).join("")}</tr>`)}
   $("#cxYear").innerHTML=`<table class="tbl"><thead><tr><th>Mês</th>${CK.map(k=>`<th>${esc(locLbl(k))}</th>`).join("")}<th>Sem imóvel</th><th>Total</th></tr></thead><tbody>${rows.join("")}<tr class="tot"><td>Total</td>${T.map(v=>`<td>${brl(v)}</td>`).join("")}</tr></tbody></table>`;
-  {const b=$("#cxIr");if(b){const ks=LKEYS(),pf=ks.filter(k=>irModo(k)==="pf");let txt="";if(y>=2026&&pf.length){const tot=pf.reduce((t,k)=>t+irAno(k,y,true)[m].pagar,0);txt=`Imposto estimado de ${MES[m].toLowerCase()}: <b>${brl(tot)}</b>${tot?" · pagar até "+fmtD(irAno(pf[0],y,true)[m].venc):""}`}else txt=ks.length?"Planilha mensal do aluguel recebido para o Carnê-Leão ou para o contador.":"Cadastre o locador em Mais → Locadores.";
-    b.innerHTML=`<b>Imposto do aluguel (Carnê-Leão)</b><p class="hint" style="margin:6px 0 10px">${txt}</p><button class="btn" data-a="irOpen">Ver relatório</button>`}}
   $("#cxDreT").textContent=`Resultado por imóvel · ${y}`;
   const dre={};for(const l of lanc){if(!(l.data||"").startsWith(String(y))||!l.imv)continue;const d=dre[l.imv]=dre[l.imv]||{e:0,s:0};if(l.tipo==="E")d.e+=+l.valor||0;else d.s+=+l.valor||0}
   const ks=Object.keys(dre).sort((a,b)=>(dre[b].e-dre[b].s)-(dre[a].e-dre[a].s));
@@ -741,7 +735,7 @@ function drawRecibo(u,items,meta){
     const x0=X+(c.font=`600 28px ${T}`,c.measureText(a).width)+16,x1=R-vw-16;c.fillStyle="#bdb59c";for(let x=x0;x<x1;x+=12){c.beginPath();c.arc(x,y-8,2,0,Math.PI*2);c.fill()}y+=48}
   if(items.length>1){c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(X,y-24);c.lineTo(R,y-24);c.stroke();y+=14;c.fillStyle=INK;c.font=`800 30px ${T}`;c.fillText("Total",X,y);c.font=`700 32px ${N}`;const t=brl(tot);c.fillText(t,R-c.measureText(t).width,y);y+=20}
   // assinatura
-  const sy=1120;c.save();c.translate(0,sy-1138);drawSig(c);c.restore();c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(X,sy+30);c.lineTo(X+560,sy+30);c.stroke();
+  const sy=1120;c.save();c.translate(0,sy-1150);drawSig(c);c.restore();c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(X,sy+30);c.lineTo(X+560,sy+30);c.stroke();
   const EMP=G.dados.empresa||"",nm=L.nome||G.dados.nome||EMP,pc=L.procNome?(G.dados.proc||first(L.procNome)):"",sub=[L.cnpj?"CNPJ "+L.cnpj:L.cpf?"CPF "+L.cpf:EMP,pc?"procurador: "+pc:""].filter(Boolean).join(" · ");
   c.fillStyle=INK;fit(nm,R-X,30,"800",T);c.fillText(nm,X,sy+72);c.fillStyle=MUT;fit(sub,R-X,22,"500",T);c.fillText(sub,X,sy+104);
   // picote
@@ -878,21 +872,11 @@ function saveFicha(fm){
 const FIELDS=[["id","Código","text"],["tipo","Tipo",["Kitnet","Apartamento","Casa","Sala","Terreno"]],["st","Status",["Ocupado","Vago","Manutenção","Uso da Família"]],["reg","Regime",["Residencial","Comercial"]],["end","Endereço","text"],["cid","Cidade","text"],["uf","UF","text"],["cep","CEP","text"],["div","Cômodos","number"],["qtos","Quartos","number"],["ban","Banheiros","number"],["area","Área (m²)","number"],
  ["inq","Inquilino","text"],["tel","Telefone","tel"],["alu","Aluguel (R$)","number"],["dia","Dia do vencimento","number"],["rec","Locador (quem recebe)","loc"],["ent","Entrada do inquilino","date"],["ini","Início do contrato","date"],["prazo","Prazo (meses)","number"],["ven","Fim do contrato","date"],["idx","Índice de reajuste",["","IPCA","IGP-M","INPC"]],["prx","Próximo reajuste","date"],["gar","Garantia",["","Caução","Fiador","Sem garantia"]],["cau","Valor da caução","number"],["fiador","Fiador","text"],
  ["ener","Empresa de energia",["","Enel","EDP"]],["enel","Nº de instalação (energia)","text"],["rgi","RGI Sabesp","text"],["pde","PDE Sabesp","text"],["iptu","IPTU nº","text"],["iptuV","Valor do IPTU por ano","number"],["mat","Matrícula do imóvel","text"],["cart","Cartório","text"],["soc","Sociedade","text"],["uvis","Última vistoria","date"],["anun","Anúncio ativo",["","Não","Sim","Sim - Múltiplos"]],["obs","Observações","textarea"]];
-const SECS=[["Imóvel",["id","tipo","st","reg","cep","end","cid","uf","div","qtos","ban","area"],1],["Inquilino e contrato",["inq","tel","alu","dia","rec","ent","ini","prazo","ven","idx","prx","gar","cau","fiador"],1],["Contas e documentos",["ener","enel","rgi","pde","iptu","iptuV","mat","cart","soc"],0],["Outros",["uvis","anun","obs"],0]];
-const OBRIG=new Set(["id","end","alu","dia"]);
 function openEdit(id){
-  const u=unitById(id)||{st:"Vago",tipo:"Kitnet",rec:LKEYS()[0]||"",cid:"São Paulo",uf:"SP",dia:"10"},FM=Object.fromEntries(FIELDS.map(f=>[f[0],f]));
-  const fld=k=>{const[,l,t]=FM[k];const v=u[k]??"",req=OBRIG.has(k);let inp;if(t==="loc")inp=LKEYS().length?`<select name="${k}">${locOpts(recK(u))}</select>`:`<p class="hint" style="margin:6px 0">Cadastre quem recebe em Mais → Locadores.</p>`;else if(Array.isArray(t))inp=`<select name="${k}">${opts(t,v)}</select>`;else if(t==="textarea")inp=`<textarea name="${k}">${esc(v)}</textarea>`;else inp=`<input name="${k}" type="${t}" value="${esc(v)}"${t==="number"?' step="0.01" inputmode="decimal"':""}${k==="cep"?' inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="postal-code"':""}${k==="id"&&id?" readonly":""}${k==="id"&&!id?' placeholder="Ex.: K01"':""}${req?" required":""}>`;return`<div${k==="end"||k==="obs"?' class="full"':""}><label>${l}${req?' <b class="req">*</b>':""}</label>${inp}${k==="cep"?'<small class="hint" id="cepMsg"></small>':""}</div>`};
-  const secs=SECS.map(([t,ks,open],n)=>{const body=`<div class="two">${ks.filter(k=>FM[k]).map(fld).join("")}</div>`;return open?`<h3 class="fsec">${n+1}. ${t}</h3>${body}`:`<details class="fsec"><summary>${n+1}. ${t} <span class="hint">(opcional)</span></summary>${body}</details>`}).join("");
-  openSheet(`${head(id?"Editar "+esc(id):"Novo imóvel")}<p class="hint">Campos com <b class="req">*</b> são obrigatórios. Digite o CEP que o endereço se preenche sozinho.</p><form id="fEdit" data-id="${esc(id||"")}">${secs}<div class="wrap"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-a="${id?"open":"close"}" data-v="${esc(id||"")}">Cancelar</button></div></form>`,"edit",id);
+  const u=unitById(id)||{st:"Vago",tipo:"Kitnet",rec:LKEYS()[0]||"",cid:"São Paulo"};
+  const f=FIELDS.map(([k,l,t])=>{const v=u[k]??"";let inp;if(t==="loc")inp=LKEYS().length?`<select name="${k}">${locOpts(recK(u))}</select>`:`<p class="hint" style="margin:6px 0">Cadastre quem recebe em Mais → Locadores.</p>`;else if(Array.isArray(t))inp=`<select name="${k}">${opts(t,v)}</select>`;else if(t==="textarea")inp=`<textarea name="${k}">${esc(v)}</textarea>`;else inp=`<input name="${k}" type="${t}" value="${esc(v)}"${t==="number"?' step="0.01" inputmode="decimal"':""}${k==="id"&&id?" readonly":""}${k==="id"?" required":""}>`;return`<div><label>${l}</label>${inp}</div>`}).join("");
+  openSheet(`${head(id?"Editar "+esc(id):"Novo imóvel")}<form id="fEdit" data-id="${esc(id||"")}"><div class="two">${f}</div><div class="wrap"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-a="${id?"open":"close"}" data-v="${esc(id||"")}">Cancelar</button></div></form>`,"edit",id);
 }
-/* busca o endereço pelo CEP (ViaCEP) */
-let cepT;async function cepBusca(inp){const fm=inp.form,cep=digits(inp.value),msg=fm.querySelector("#cepMsg");if(cep.length!==8){if(msg)msg.textContent="";return}
-  if(cep.length===8&&inp.value!==cep.slice(0,5)+"-"+cep.slice(5))inp.value=cep.slice(0,5)+"-"+cep.slice(5);if(msg)msg.textContent="Buscando endereço…";
-  try{const r=await fetch(`https://viacep.com.br/ws/${cep}/json/`);const j=await r.json();if(j.erro)throw 0;const set=(n,v)=>{const e=fm.querySelector(`[name=${n}]`);if(e&&v)e.value=v};
-    const e=fm.querySelector("[name=end]");if(e){const nro=(e.value.match(/,\s*(\d+[A-Za-z]?)/)||[])[1]||"";e.value=[j.logradouro,nro].filter(Boolean).join(", ")+(j.bairro?" — "+j.bairro:"")}
-    set("cid",j.localidade);set("uf",j.uf);if(msg)msg.textContent="Endereço encontrado. Confira e coloque o número.";const en=fm.querySelector("[name=end]");if(en){en.focus();const k=en.value.indexOf(" — ");try{en.setSelectionRange(k<0?en.value.length:k,k<0?en.value.length:k)}catch(x){}}}
-  catch(x){if(msg)msg.textContent="Não achei esse CEP. Preencha o endereço à mão."}}
 function saveEdit(fm){
   const d=Object.fromEntries(new FormData(fm).entries());const id=fm.dataset.id;
   d.id=String(d.id||"").trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"");if(!d.id){toast("Informe o código");return}
@@ -1177,12 +1161,12 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02m";
+const APPV="2026-12-02h";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
-const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
+const RO_OK=new Set(["tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
 async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync("Consulta · casas liberadas para você")}
 /* índices */
 const IDX_FN=()=>SB_URL+"/functions/v1/indices";
@@ -1267,47 +1251,6 @@ function locVals(k,papel){
   return{vals:{LOCADOR_AUTORIZACAO:`, ${t} ${L.nome||W}, ${idDoc}`+(p?`, bem como seu procurador ${pt} ${p}, CPF nº ${L.procCpf||W},`:","),PIX_ALUGUEL:L.pixTxt||(L.pixChave?"a chave Pix "+L.pixChave:W),TEL_LOCADOR:L.procTel||L.tel||W,NOME_LOCADOR:L.nome||W},
     blocks:{BLOCO_LOCADOR:[bloco],BLOCO_ASSINATURA_LOCADOR:[`> ______________________________________________\n> **${L.nome||""}**\n> ${papel}`,...(p?[`> ______________________________________________\n> **${p}**\n> Procurador do ${papel}`]:[])]}};
 }
-/* imposto de renda do aluguel (Carnê-Leão) — estimativa pelas regras de 2026 */
-const IRT=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]];
-const IR_ENT=/^(aluguel|multa|parcela de acordo)/i,IR_DED=/iptu|condom|administra/i;
-const irModo=k=>{const L=(G.locadores||{})[k]||{};return L.ir||(L.cnpj?"pj":"pf")};
-function irImp(rt,simpl){const base=Math.max(0,rt-(simpl?607.20:0)),f=IRT.find(x=>base<=x[0]),imp=Math.max(0,r2(base*f[1]-f[2]));
-  let red=0;if(rt<=5000)red=Math.min(imp,312.89);else if(rt<=7350)red=Math.min(imp,Math.max(0,978.62-0.133145*rt));return{base,imp,red:r2(red),dev:r2(imp-red)}}
-const ultUtil=(y,m)=>{let d=new Date(y,m+1,0);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return isoL(d)};
-function irAno(k,y,simpl){const M=[];let sobra=0;
-  for(let i=0;i<12;i++){const kk=mk(y,i),ent=lanc.filter(l=>l.tipo==="E"&&l.imv&&recOf(l.imv)===k&&(l.data||"").slice(0,7)===kk&&IR_ENT.test(l.cat||""));
-    const ded=lanc.filter(l=>l.tipo==="S"&&l.imv&&recOf(l.imv)===k&&(l.data||"").slice(0,7)===kk&&IR_DED.test((l.cat||"")+" "+(l.desc||"")));
-    const rend=r2(ent.reduce((t,l)=>t+(+l.valor||0),0)),dd=r2(ded.reduce((t,l)=>t+(+l.valor||0),0)),rt=Math.max(0,r2(rend-dd)),c=irImp(rt,simpl);
-    let pagar=r2(c.dev+sobra);sobra=0;if(pagar>0&&pagar<10){sobra=pagar;pagar=0}
-    const por={};ent.forEach(l=>{const u=unitById(l.imv)||{},p=fichaDe(u)[0]||{},key=l.imv+"|"+(p.cpf||"");(por[key]=por[key]||{imv:l.imv,nome:u.inq||p.nome||"",cpf:p.cpf||"",v:0}).v+=+l.valor||0});
-    M.push({i,kk,rend,ded:dd,rt,...c,pagar,venc:ultUtil(y,i+1>11?i:i+1),pag:Object.values(por),dedL:ded})}
-  M.forEach(x=>{const d=new Date(y,x.i+1,1);x.venc=ultUtil(d.getFullYear(),d.getMonth())});return M}
-let IRS={k:null,y:null,simpl:true,aberto:null};
-function openIR(){const ks=LKEYS();if(!ks.length){toast("Cadastre o locador em Mais → Locadores");return}
-  if(!IRS.k||!ks.includes(IRS.k))IRS.k=ks.find(k=>irModo(k)==="pf")||ks[0];if(!IRS.y)IRS.y=cur.y;renderIR()}
-function renderIR(){const k=IRS.k,y=IRS.y,modo=irModo(k),M=irAno(k,y,IRS.simpl),ks=LKEYS(),anos=[...new Set([cur.y,cur.y-1,...lanc.map(l=>+(l.data||"").slice(0,4)).filter(Boolean)])].sort((a,b)=>b-a),novo=y>=2026;
-  const T=M.reduce((t,x)=>({rend:t.rend+x.rend,ded:t.ded+x.ded,pagar:t.pagar+x.pagar}),{rend:0,ded:0,pagar:0});
-  const top=`${ks.length>1?`<label>Locador</label><select id="irK">${locOpts(k)}</select>`:""}<div class="two"><div><label>Ano</label><select id="irY">${anos.map(a=>`<option${a===y?" selected":""}>${a}</option>`).join("")}</select></div><div><label>Como declara o aluguel</label><select id="irM"><option value="pf"${modo==="pf"?" selected":""}>Pessoa física (Carnê-Leão)</option><option value="pj"${modo==="pj"?" selected":""}>Empresa (CNPJ)</option></select></div></div>`;
-  let body;
-  if(modo==="pj")body=`<div class="hero"><b>Aluguel recebido pela empresa</b><p class="hint" style="margin:6px 0 0">Aluguel recebido por empresa não vai no Carnê-Leão. Mande esta planilha para o seu contador todo mês.</p></div><div class="scroll"><table class="tbl"><thead><tr><th>Mês</th><th>Aluguel recebido</th><th>Despesas dedutíveis</th></tr></thead><tbody>${M.map(x=>`<tr><td>${MES[x.i]}</td><td>${brl(x.rend)}</td><td>${brl(x.ded)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${brl(T.rend)}</td><td>${brl(T.ded)}</td></tr></tbody></table></div>`;
-  else body=`<div class="hero"><div class="hint">Imposto estimado no ano</div><div style="font-size:30px;font-weight:800;font-family:var(--num)">${novo?brl(T.pagar):"—"}</div><div class="hint">Aluguel recebido ${brl(T.rend)} · deduções ${brl(T.ded)}</div></div>
-   ${novo?"":`<p class="hint" style="color:var(--late)">O cálculo do imposto usa as regras de 2026. Para ${y}, use só os valores recebidos.</p>`}
-   ${ck("irSimpl","Usar o desconto simplificado (R$ 607,20 por mês)",IRS.simpl)}
-   <div class="list">${M.map(x=>`<button class="row" data-a="irMes" data-v="${x.i}"><span class="t">${MES[x.i]}</span><span class="v">${novo?(x.pagar?brl(x.pagar):"R$ 0"):""}</span><span class="s">Recebido ${brl(x.rend)}${x.ded?` · deduções ${brl(x.ded)}`:""}${novo&&x.pagar?` · pagar até ${fmtD(x.venc)}`:""}</span><span></span></button>${IRS.aberto===x.i?irDet(x,novo):""}`).join("")}</div>`;
-  openSheet(`${head("Imposto do aluguel",esc(locFull(k)))}${top}${body}
-   <p class="hint">Conta estimada pelas regras de 2026: tabela mensal do IR, redução da Lei 15.270/2025 (com o desconto simplificado, zera o imposto até R$ 5.000 por mês) e deduções de IPTU, condomínio e taxa de administração pagos por você. Entram aluguel, multa/juros e parcelas de acordo recebidos no mês. Água, energia e caução ficam de fora. Não substitui o Carnê-Leão Web nem o seu contador.</p>
-   <div class="wrap"><button class="btn pri" data-a="irCsv">Baixar planilha</button><button class="btn" data-a="irCopy">Copiar resumo</button>${modo==="pf"?`<a class="btn" href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/carne-leao" target="_blank" rel="noopener">Abrir Carnê-Leão</a>`:""}</div>`,"ir")}
-function irDet(x,novo){return`<div class="card" style="margin:6px 0 10px"><b>Para lançar no Carnê-Leão (${MES[x.i]})</b>${x.pag.length?x.pag.map(p=>`<div class="hint" style="margin:6px 0 0">${esc(p.imv)} · ${esc(p.nome||"inquilino")} · ${p.cpf?"CPF "+esc(p.cpf):`<b style="color:var(--late)">falta o CPF</b>`} · <b>${brl(p.v)}</b></div>`).join(""):`<p class="hint">Nenhum aluguel recebido neste mês.</p>`}
-  ${x.dedL.length?`<div class="hint" style="margin-top:8px">Deduções: ${x.dedL.map(l=>`${esc(l.imv)} ${esc(l.cat)} ${brl(l.valor)}`).join(" · ")}</div>`:""}
-  ${novo?`<div class="hint" style="margin-top:8px">Base ${brl(x.base)} · imposto pela tabela ${brl(x.imp)} · redução da lei ${brl(x.red)} · <b>a pagar ${brl(x.pagar)}</b>${x.pagar?` (DARF código 0190, até ${fmtD(x.venc)})`:""}</div>`:""}</div>`}
-function irCsv(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),q=v=>`"${String(v??"").replace(/"/g,'""')}"`,L=["Mês;Imóvel;Inquilino;CPF;Valor recebido"];
-  M.forEach(x=>x.pag.forEach(p=>L.push([MES[x.i],p.imv,p.nome,p.cpf,num(p.v)].map(q).join(";"))));
-  L.push("","Mês;Aluguel recebido;Deduções;Base;Imposto estimado;Pagar até");M.forEach(x=>L.push([MES[x.i],num(x.rend),num(x.ded),num(x.base),num(x.pagar),x.pagar?fmtD(x.venc):""].map(q).join(";")));
-  dl(`kitno-imposto-aluguel-${IRS.y}.csv`,"﻿"+L.join("\n"),"text/csv")}
-function irCopy(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),modo=irModo(k),x=M[IRS.aberto??(IRS.y===cur.y?cur.m:11)];
-  const t=`Aluguel ${MES[x.i]}/${IRS.y} · ${locFull(k)}\n`+x.pag.map(p=>`- ${p.imv} ${p.nome}${p.cpf?" (CPF "+p.cpf+")":""}: R$ ${num(p.v)}`).join("\n")+`\nTotal recebido: R$ ${num(x.rend)}`+(x.ded?`\nDeduções: R$ ${num(x.ded)}`:"")+(modo==="pf"&&IRS.y>=2026?`\nImposto estimado: R$ ${num(x.pagar)}${x.pagar?" até "+fmtD(x.venc):""}`:"");
-  navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("Não foi possível copiar"))}
-
 /* link de cadastro do inquilino */
 let CADS=[];
 const tok=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",b=new Uint8Array(32);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("")};
@@ -1452,7 +1395,7 @@ const _cf={};function confirmTwice(k,msg){const n=Date.now();if(_cf[k]&&n-_cf[k]
 /* ---------- assinatura no recibo ---------- */
 let SIG=null,SIGIMG=null;
 function setSig(png){SIG=png||null;SIGIMG=null;if(!SIG)return;const i=new Image();i.onload=()=>{SIGIMG=i;if(sheetKind==="recibo"&&rcInfo){rcv=drawRecibo(rcInfo.u,rcInfo.items,rcInfo.meta);const im=$("#rImg");if(im)im.src=rcv.toDataURL("image/png")}};i.src=SIG}
-function drawSig(c){if(!SIGIMG)return;const mw=520,mh=200,s=Math.min(mw/SIGIMG.width,mh/SIGIMG.height);const w=SIGIMG.width*s,h=SIGIMG.height*s;c.drawImage(SIGIMG,80+(540-w)/2,1172-h,w,h)}
+function drawSig(c){if(!SIGIMG)return;const mw=460,mh=140,s=Math.min(mw/SIGIMG.width,mh/SIGIMG.height);const w=SIGIMG.width*s,h=SIGIMG.height*s;c.drawImage(SIGIMG,80+(540-w)/2,1172-h,w,h)}
 async function sigFromFile(f){
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
   const S=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.round(img.width*S),H=Math.round(img.height*S);
@@ -1595,11 +1538,11 @@ function saveFichaSilent(fm){const u=unitById(fm.dataset.id);if(!u)return;u.fich
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();if(RO&&!RO_OK.has(t.dataset.a)){roMsg();return}if(OP&&OP_NO.has(t.dataset.a)){toast("Isso só o dono da conta faz");return}f(t.dataset.v,t)});
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
-document.addEventListener("change",e=>{const t=e.target;if(sheetKind==="ir"&&["irK","irY","irM"].includes(t.id)||(sheetKind==="ir"&&t.name==="irSimpl")){if(t.id==="irK")IRS.k=t.value;if(t.id==="irY")IRS.y=+t.value;if(t.name==="irSimpl")IRS.simpl=t.checked;if(t.id==="irM"&&!MBR()){G.locadores={...G.locadores,[IRS.k]:{...(G.locadores[IRS.k]||{}),ir:t.value}};saveG()}IRS.aberto=null;renderIR();return}
+document.addEventListener("change",e=>{const t=e.target;
   if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}if(t.name==="imv"&&t.closest("[data-cora]")){const f=t.closest("[data-cora]"),m=CORA_MOV.find(x=>x.id===f.dataset.cora),u=unitById(t.value);if(m&&u&&f.alu)f.alu.value=+u.alu&&+u.alu<+m.valor?(+u.alu).toFixed(2):"";return}
   if(t.closest("#fVi")){viSet(t);return}if(t.form&&t.form.id==="fCf")cfPrev();if(t.form&&t.form.id==="fCt")ctFalta();
   if(e.target.name==="tipo"&&e.target.form&&e.target.form.id==="fLanc"){const fm=e.target.form;const d=Object.fromEntries(new FormData(fm).entries());openLanc(fm.dataset.id,{...d,tipo:e.target.value,cat:""})}});
-document.addEventListener("input",e=>{const id=e.target.id;if(e.target.name==="cep"&&e.target.form&&e.target.form.getAttribute("id")==="fEdit"){clearTimeout(cepT);const t=e.target;cepT=setTimeout(()=>cepBusca(t),250)}if(id==="mTxt")syncMsg();if(id==="rMsg")syncRec();if(e.target.name==="itv")pagTot();if(e.target.form&&e.target.form.id==="fAc")acPrev();
+document.addEventListener("input",e=>{const id=e.target.id;if(id==="mTxt")syncMsg();if(id==="rMsg")syncRec();if(e.target.name==="itv")pagTot();if(e.target.form&&e.target.form.id==="fAc")acPrev();
   const fid=e.target.form&&e.target.form.id;if(fid==="fVi"&&e.target.tagName!=="SELECT")viSet(e.target);if(fid==="fCf")cfPrev();if(fid==="fCt")ctFalta();if(fid==="fPix")pixUpd()});
 document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=fm.getAttribute("id")||"";
   if(id==="fLogin"){gateSubmit(fm);return}
@@ -1621,21 +1564,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 render();setSync(units.length?"Cópia do aparelho":"Carregando…");
 
 let gMode="login";
-function gOkShow(mail){const dom=String(mail).split("@")[1]||"",L={"gmail.com":"https://mail.google.com/","hotmail.com":"https://outlook.live.com/mail/","outlook.com":"https://outlook.live.com/mail/","live.com":"https://outlook.live.com/mail/","yahoo.com":"https://mail.yahoo.com/","yahoo.com.br":"https://mail.yahoo.com/","icloud.com":"https://www.icloud.com/mail"};
-  $("#gOkMail").textContent=mail;$("#gOkGmail").href=L[dom.toLowerCase()]||"mailto:";$("#gOk").dataset.mail=mail;$("#fLogin").hidden=true;$("#gLinks").style.display="none";$("#gOk").hidden=false;$("#gSub").hidden=true}
-function setGate(m){gMode=m;{const o=$("#gOk");if(o&&!o.hidden){o.hidden=true;$("#fLogin").hidden=false;$("#gLinks").style.display="";$("#gSub").hidden=false}}const su=m==="signup",rs=m==="reset",np=m==="newpass";
+function setGate(m){gMode=m;const su=m==="signup",rs=m==="reset",np=m==="newpass";
   $("#gMail").hidden=np;$("#gPass").hidden=rs;$("#gErr").textContent="";$("#gTermos").hidden=!su;
   $("#gPassL").textContent=np?"Nova senha":"Senha";$("#fLogin [name=senha]").autocomplete=su||np?"new-password":"current-password";
   $("#gBtn").textContent=su?"Criar conta":rs?"Enviar link para trocar a senha":np?"Salvar nova senha":"Entrar";
   $("#gSub").textContent=su?"Crie sua conta com e-mail e senha.":rs?"Digite seu e-mail para receber o link.":np?"Escolha uma senha nova.":"Suas kitnets, no seu bolso.";
   $("#gAlt").textContent=m==="login"?"Criar conta":"Voltar para entrar";$("#gAlt").dataset.v=m==="login"?"signup":"login";}
 A.gMode=v=>setGate(v);
-/* liga cada rótulo ao seu campo (leitor de tela e toque no rótulo) */
-let lblN=0,lblT;function linkLabels(){document.querySelectorAll("label:not([for])").forEach(l=>{if(l.querySelector("input,select,textarea"))return;let e=l.nextElementSibling;if(!e||!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))return;if(!e.id)e.id="kf"+(++lblN);l.htmlFor=e.id})}
-try{new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(linkLabels,30)}).observe(document.body,{childList:true,subtree:true})}catch(e){}linkLabels();
-A.irOpen=()=>{IRS.aberto=null;openIR()};A.irMes=v=>{IRS.aberto=IRS.aberto===+v?null:+v;renderIR()};A.irCsv=()=>irCsv();A.irCopy=()=>irCopy();
-A.gOkEntrar=()=>{const m=$("#gOk").dataset.mail||"";setGate("login");$("#fLogin [name=email]").value=m;$("#fLogin [name=senha]").focus()};
-A.gOkReenviar=async()=>{const m=$("#gOk").dataset.mail;try{const{error}=await sb.auth.resend({type:"signup",email:m,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?"Espere um minuto e tente de novo":"E-mail reenviado")}catch(e){toast("Não deu para reenviar agora")}};
 A.tema=v=>{try{if(v==="auto")localStorage.removeItem("kn_tema");else localStorage.setItem("kn_tema",v)}catch(e){}temaApply();toast(v==="light"?"Modo claro ligado":v==="dark"?"Modo escuro ligado":"Seguindo o modo do celular")};
 temaApply();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",temaApply)}catch(e){}
 A.onb=()=>openOnb(LKEYS().length?2:1);A.onbIr=v=>openOnb(+v);
@@ -1648,7 +1583,7 @@ async function gateSubmit(fm){
   const d=Object.fromEntries(new FormData(fm).entries()),err=$("#gErr");err.textContent="";if(gMode==="signup"&&!d.termos){err.textContent="Para criar a conta, aceite os Termos de uso e a Política de privacidade.";return}const b=$("#gBtn");b.disabled=true;
   try{
     if(gMode==="login"){const{error}=await sb.auth.signInWithPassword({email:d.email,password:d.senha});if(error)throw error}
-    else if(gMode==="signup"){const{data,error}=await sb.auth.signUp({email:d.email,password:d.senha,options:{emailRedirectTo:location.origin+location.pathname,data:{termos_aceite:new Date().toISOString(),termos_versao:"2026-12-02"}}});if(error)throw error;if(!data.session){gOkShow(d.email)}}
+    else if(gMode==="signup"){const{data,error}=await sb.auth.signUp({email:d.email,password:d.senha,options:{emailRedirectTo:location.origin+location.pathname,data:{termos_aceite:new Date().toISOString(),termos_versao:"2026-12-02"}}});if(error)throw error;if(!data.session){err.style.color="var(--ok)";err.textContent="Conta criada. Abra o e-mail que enviamos, toque no link de confirmação e depois entre aqui.";setTimeout(()=>{err.style.color=""},12000);setGate("login");$("#gErr").textContent="Conta criada. Confirme pelo link no seu e-mail e depois entre."}}
     else if(gMode==="reset"){const{error}=await sb.auth.resetPasswordForEmail(d.email,{redirectTo:location.origin+location.pathname});if(error)throw error;err.textContent="Se o e-mail estiver cadastrado, o link chega em instantes."}
     else if(gMode==="newpass"){const{error}=await sb.auth.updateUser({password:d.senha});if(error)throw error;$("#gate").hidden=true;toast("Senha alterada")}
   }catch(e){const m=String(e&&e.message||e);err.textContent=/Invalid login/i.test(m)?"E-mail ou senha incorretos.":/confirm/i.test(m)?"Confirme seu e-mail pelo link que enviamos antes de entrar.":/already|registered/i.test(m)?"Esse e-mail já tem conta. Use Entrar.":/Password should/i.test(m)?"A senha precisa ter pelo menos 6 caracteres.":"Não deu certo: "+m}
