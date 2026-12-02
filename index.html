@@ -1106,7 +1106,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02a";
+const APPV="2026-12-02b";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null;
 const roMsg=()=>toast("Seu acesso é só para consulta");
@@ -1243,12 +1243,15 @@ function coraAlerts(al){
 const docMask=d=>{const x=String(d||"").replace(/[^0-9*]/g,"");return x.length===11?`${x.slice(0,3)}.${x.slice(3,6)}.${x.slice(6,9)}-${x.slice(9)}`:x.length===14?`${x.slice(0,2)}.${x.slice(2,5)}.${x.slice(5,8)}/${x.slice(8,12)}-${x.slice(12)}`:d||""};
 function coraCard(m){
   const sug=(m.data&&m.data.sug)||{},oc=units.filter(u=>u.st==="Ocupado").sort((a,b)=>a.id.localeCompare(b.id));
-  const its=(G.listas&&G.listas.itens)||["Aluguel"];
+  const its=(G.listas&&G.listas.itens)||["Aluguel"],su=sug.imv?unitById(sug.imv):null,restos=[...new Set(["Água","Caução (depósito)",...its.filter(i=>i!=="Aluguel"),"Luz","Outros"])];
   return`<form class="card" data-cora="${esc(m.id)}"><div class="row2"><b>${esc(m.nome||"Pagador sem nome")}</b> <span style="float:right;font-weight:800">${brl(m.valor)}</span></div>
   <p class="hint">${esc(spHora(m.quando))}${m.doc?" · "+esc(docMask(m.doc)):""}${m.motivo?"<br>"+esc(m.motivo):""}</p>
   <div class="two"><div><label>Casa</label><select name="imv"><option value="">Escolha…</option>${oc.map(u=>`<option value="${esc(u.id)}"${u.id===sug.imv?" selected":""}>${esc(u.id)} · ${esc(first(u.inq))} · ${brl(u.alu)}</option>`).join("")}</select></div>
   <div><label>Mês de referência</label><input name="ref" type="month" value="${esc(sug.ref||spDia(m.quando).slice(0,7))}"></div></div>
   <label>É pagamento de</label><select name="item">${its.map(i=>`<option${i==="Aluguel"?" selected":""}>${esc(i)}</option>`).join("")}</select>
+  <div class="two"><div><label>Quanto é de aluguel</label><input name="alu" type="number" step="0.01" min="0" inputmode="decimal" value="${su&&+su.alu&&+su.alu<+m.valor?(+su.alu).toFixed(2):""}" placeholder="tudo"></div>
+  <div><label>O restante é de</label><select name="resto">${restos.map(i=>`<option>${esc(i)}</option>`).join("")}</select></div></div>
+  <p class="hint">Se o Pix veio maior que o aluguel (água, depósito…), ponha o valor do aluguel e escolha do que é o restante. O recibo sai com os dois itens.</p>
   <label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="aprender" checked style="width:auto;min-height:0"> Lembrar este pagador para esta casa</label>
   <div class="wrap"><button class="btn pri" type="submit">Dar baixa</button><button class="btn" type="button" data-a="coraIgn" data-v="${esc(m.id)}">Não é aluguel</button></div></form>`;
 }
@@ -1268,7 +1271,7 @@ async function coraOutros(){const{data,error}=await sb.from("cora_mov").select("
 async function coraOk(fm){
   const m=CORA_MOV.find(x=>x.id===fm.dataset.cora);if(!m)return;const d=Object.fromEntries(new FormData(fm).entries());
   const u=unitById(d.imv);if(!u){toast("Escolha a casa");return}const ref=d.ref||mk(cur.y,cur.m),item=d.item||"Aluguel",v=+m.valor||0,alu=+u.alu||0;
-  let its=[{n:item,v}];if(item==="Aluguel"&&alu&&v>alu+0.009)its=[{n:"Aluguel",v:alu},{n:"Multa/juros",v:Math.round((v-alu)*100)/100}];
+  let its=[{n:item,v}];const aluV=Math.round((parseFloat(String(d.alu||"").replace(",","."))||0)*100)/100;if(item==="Aluguel"&&aluV>0&&aluV<v-0.009)its=[{n:"Aluguel",v:aluV},{n:d.resto||"Outros",v:Math.round((v-aluV)*100)/100}];
   const data=spDia(m.quando),[ry,rm]=ref.split("-").map(Number),t=new Date(m.quando);
   const comp=`CS-${ref.replace("-","")}-${u.id}-${String(t.getDate()).padStart(2,"0")}${String(t.getHours()).padStart(2,"0")}${String(t.getMinutes()).padStart(2,"0")}`;
   for(const x of its){const l={id:uid("L"),data,imv:u.id,desc:`${x.n} — ${MES[rm-1]}/${ry}`,cat:x.n,ref,tipo:"E",valor:x.v,forma:"PIX",comp,cora:m.id};lanc.push(l);saveDoc("lanc",l)}
@@ -1367,7 +1370,8 @@ function notiAlert(al){if(NOTI.st==="ligado"||NOTI.st==="semsuporte"||NOTI.st===
 function setBadge(n){try{if("setAppBadge" in navigator){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 function rota(h){h=String(h||"").replace(/^.*#/,"");if(!h)return;if(["inicio","imoveis","cobranca","caixa","mais"].includes(h)){A.tab(h);if(h==="cobranca"){fCob="Atrasados";renderCob()}}
   else if(h==="cadastros"){A.tab("mais");const d=$("#cadBox");if(d&&d.closest("details")){d.closest("details").open=true;d.scrollIntoView({block:"start"})}}
-  else if(h==="cora"){if(typeof openCora==="function")openCora()}
+  else if(h==="cora"){loadCora().then(()=>{render();openCora()})}
+  else if(h.startsWith("recibo=")){const cp=decodeURIComponent(h.slice(7));const go=()=>{if(lanc.some(l=>l.comp===cp)){openRecibo(cp);return true}return false};if(!go())pull().then(()=>{if(!go())toast("Não achei esse recibo. Veja em Pix recebidos")})}
   try{history.replaceState(null,"",location.pathname)}catch(e){}}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.kitno==="abrir")rota(e.data.url)})}
 notiCheck().then(()=>{renderNoti();if(typeof render==="function"&&loaded)render()});
@@ -1447,7 +1451,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
 document.addEventListener("change",e=>{const t=e.target;
-  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}
+  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}if(t.name==="imv"&&t.closest("[data-cora]")){const f=t.closest("[data-cora]"),m=CORA_MOV.find(x=>x.id===f.dataset.cora),u=unitById(t.value);if(m&&u&&f.alu)f.alu.value=+u.alu&&+u.alu<+m.valor?(+u.alu).toFixed(2):"";return}
   if(t.closest("#fVi")){viSet(t);return}if(t.form&&t.form.id==="fCf")cfPrev();if(t.form&&t.form.id==="fCt")ctFalta();
   if(e.target.name==="tipo"&&e.target.form&&e.target.form.id==="fLanc"){const fm=e.target.form;const d=Object.fromEntries(new FormData(fm).entries());openLanc(fm.dataset.id,{...d,tipo:e.target.value,cat:""})}});
 document.addEventListener("input",e=>{const id=e.target.id;if(id==="mTxt")syncMsg();if(id==="rMsg")syncRec();if(e.target.name==="itv")pagTot();if(e.target.form&&e.target.form.id==="fAc")acPrev();
