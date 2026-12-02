@@ -697,54 +697,24 @@ function extenso(v){
 }
 function wrapTx(c,t,x,y,w,lh){const ws=String(t).split(" ");let l="";for(const p of ws){const tt=l?l+" "+p:p;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y);y+=lh;l=p}else l=tt}if(l)c.fillText(l,x,y);return y+lh}
 function drawRecibo(u,items,meta){
-  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
-  const T='Manrope,"Hanken Grotesk",system-ui,sans-serif',N='"Space Grotesk",Manrope,system-ui,sans-serif';
-  const INK="#121110",MUT="#6b6553",LINE="#e3ddcb",PAPER="#FBF8EF",YEL="#FFE600",GOLD="#F2B705";
-  const tot=items.reduce((s,l)=>s+(+l.valor||0),0),L=locOf(u),X=72,R=W-72;
-  const rr=(x,y,w,h,r)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)};
-  const lab=(t,x,y)=>{c.fillStyle=MUT;c.font=`700 19px ${T}`;if("letterSpacing" in c)c.letterSpacing="2px";c.fillText(t.toUpperCase(),x,y);if("letterSpacing" in c)c.letterSpacing="0px"};
-  const fit=(t,max,size,w,f)=>{let s=size;c.font=`${w} ${s}px ${f}`;while(c.measureText(t).width>max&&s>14){s-=1;c.font=`${w} ${s}px ${f}`}return s};
-  // papel
-  c.fillStyle=PAPER;c.fillRect(0,0,W,H);
-  // cabeçalho
-  c.fillStyle=YEL;rr(X,64,64,64,16);c.fill();
-  c.strokeStyle=INK;c.lineWidth=5;c.lineJoin="round";c.beginPath();c.moveTo(X+14,X+28);c.lineTo(X+32,X+14);c.lineTo(X+50,X+28);c.lineTo(X+50,X+50);c.lineTo(X+14,X+50);c.closePath();c.stroke();
-  c.beginPath();c.moveTo(X+27,X+50);c.lineTo(X+27,X+38);c.lineTo(X+37,X+38);c.lineTo(X+37,X+50);c.stroke();
-  c.fillStyle=INK;c.font=`700 40px ${N}`;c.fillText("Recibo de aluguel",X+88,108);
-  c.fillStyle=MUT;c.font=`500 22px ${N}`;const nn=`Nº ${meta.comp}`;c.fillText(nn,R-c.measureText(nn).width,104);
-  // valor
-  const vy=170;c.fillStyle=YEL;rr(X,vy,R-X,214,28);c.fill();
-  c.fillStyle=INK;fit(brl(tot),560,104,"700",N);c.fillText(brl(tot),X+40,vy+124);
-  c.font=`600 22px ${T}`;c.fillStyle="#3b3720";wrapTx(c,extenso(tot),X+40,vy+166,600,28);
-  // carimbo PAGO
-  {const cx=R-150,cy=vy+107,r=96;c.save();c.translate(cx,cy);c.rotate(-0.21);c.globalAlpha=.9;c.strokeStyle=INK;c.fillStyle=INK;
-   c.lineWidth=6;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();c.lineWidth=2.5;c.beginPath();c.arc(0,0,r-13,0,Math.PI*2);c.stroke();
-   c.textAlign="center";c.font=`700 54px ${N}`;c.fillText("PAGO",0,18);c.font=`700 18px ${T}`;c.fillText(fmtD(meta.data),0,52);c.font=`800 15px ${T}`;if("letterSpacing" in c)c.letterSpacing="3px";c.fillText("KITNÔ",0,-40);if("letterSpacing" in c)c.letterSpacing="0px";
-   c.textAlign="left";c.restore()}
-  // frase
-  let y=vy+214+68;c.fillStyle=INK;c.font=`500 30px ${T}`;
-  y=wrapTx(c,`Recebi de ${u.inq||"________"} a quantia acima, referente ${meta.ref?"a "+mExt(meta.ref):"ao pagamento"} do imóvel ${u.id}.`,X,y,R-X,42);
-  // grade de dados
-  y+=22;const col2=X+(R-X)/2+10;
-  lab("Imóvel",X,y);lab("Pago em",col2,y);y+=40;c.fillStyle=INK;fit(u.id,(R-X)/2-30,30,"700",N);c.fillText(u.id,X,y);
-  const pg=`${fmtD(meta.data)}${meta.forma?" · "+meta.forma:""}`;fit(pg,(R-X)/2-20,30,"700",N);c.fillText(pg,col2,y);
-  y+=26;c.fillStyle=MUT;c.font=`500 21px ${T}`;y=wrapTx(c,`${u.end||""}${u.cid?", "+u.cid+"/"+(u.uf||"SP"):""}`,X,y+8,R-X,28);
-  // itens com pontilhado
-  y+=18;c.strokeStyle=LINE;c.lineWidth=2;c.beginPath();c.moveTo(X,y);c.lineTo(R,y);c.stroke();y+=50;
-  for(const l of items.slice(0,5)){c.fillStyle=INK;c.font=`600 28px ${T}`;const a=l.cat||"Item";c.fillText(a,X,y);c.font=`700 28px ${N}`;const v=brl(l.valor),vw=c.measureText(v).width;c.fillText(v,R-vw,y);
-    const x0=X+(c.font=`600 28px ${T}`,c.measureText(a).width)+16,x1=R-vw-16;c.fillStyle="#bdb59c";for(let x=x0;x<x1;x+=12){c.beginPath();c.arc(x,y-8,2,0,Math.PI*2);c.fill()}y+=48}
-  if(items.length>1){c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(X,y-24);c.lineTo(R,y-24);c.stroke();y+=14;c.fillStyle=INK;c.font=`800 30px ${T}`;c.fillText("Total",X,y);c.font=`700 32px ${N}`;const t=brl(tot);c.fillText(t,R-c.measureText(t).width,y);y+=20}
-  // assinatura
-  const sy=1120;c.save();c.translate(0,sy-1150);drawSig(c);c.restore();c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(X,sy+30);c.lineTo(X+560,sy+30);c.stroke();
-  const EMP=G.dados.empresa||"",nm=L.nome||G.dados.nome||EMP,pc=L.procNome?(G.dados.proc||first(L.procNome)):"",sub=[L.cnpj?"CNPJ "+L.cnpj:L.cpf?"CPF "+L.cpf:EMP,pc?"procurador: "+pc:""].filter(Boolean).join(" · ");
-  c.fillStyle=INK;fit(nm,R-X,30,"800",T);c.fillText(nm,X,sy+72);c.fillStyle=MUT;fit(sub,R-X,22,"500",T);c.fillText(sub,X,sy+104);
-  // picote
-  const py=1262;c.fillStyle="#efe9d6";for(let x=0;x<=W;x+=36){c.beginPath();c.arc(x,py,9,0,Math.PI*2);c.fill()}
-  // rodapé da marca
-  c.fillStyle=INK;c.fillRect(0,py+18,W,H-py-18);
-  {const t1="Recibo feito com ",t2="Kitnô",t3="  ·  kitno.com.br";c.font=`500 22px ${T}`;const w1=c.measureText(t1).width,w3=c.measureText(t3).width;c.font=`800 22px ${T}`;const w2=c.measureText(t2).width;
-   const tw=32+w1+w2+w3,x0=(W-tw)/2,yy=py+66;c.fillStyle=YEL;rr(x0,yy-19,22,22,6);c.fill();
-   c.fillStyle="#a8a391";c.font=`500 22px ${T}`;c.fillText(t1,x0+32,yy);c.fillStyle="#F4F1E6";c.font=`800 22px ${T}`;c.fillText(t2,x0+32+w1,yy);c.fillStyle=GOLD;c.font=`600 22px ${T}`;c.fillText(t3,x0+32+w1+w2,yy)}
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const c=cv.getContext("2d"),F='"Hanken Grotesk",system-ui,sans-serif';
+  const tot=items.reduce((s,l)=>s+(+l.valor||0),0);
+  c.fillStyle="#fff";c.fillRect(0,0,1080,1350);c.fillStyle="#ffe600";c.fillRect(0,0,1080,22);
+  c.fillStyle="#111";c.font=`800 62px ${F}`;c.fillText("Recibo de pagamento",80,135);
+  c.fillStyle="#5d5d58";c.font=`500 28px ${F}`;c.fillText(`Nº ${meta.comp}`,80,185);
+  c.fillStyle="#ecece8";c.fillRect(80,225,920,150);c.fillStyle="#111";c.font=`800 86px ${F}`;c.fillText(brl(tot),115,330);
+  c.font=`400 34px ${F}`;let yy=wrapTx(c,`Recebi de ${u.inq} a quantia de ${brl(tot)} (${extenso(tot)}), referente a ${meta.ref?mExt(meta.ref):"pagamento"} do imóvel ${u.id}.`,80,450,920,48);
+  yy+=8;c.font=`600 32px ${F}`;
+  for(const l of items.slice(0,6)){c.fillStyle="#111";c.fillText(l.cat,80,yy);const v=brl(l.valor);c.fillText(v,1000-c.measureText(v).width,yy);c.strokeStyle="#d8d8d4";c.lineWidth=2;c.beginPath();c.moveTo(80,yy+16);c.lineTo(1000,yy+16);c.stroke();yy+=58}
+  yy+=10;c.fillStyle="#5d5d58";c.font=`500 28px ${F}`;yy=wrapTx(c,`${u.end}, ${u.cid}/${u.uf||"SP"}`,80,yy,920,40);
+  c.fillText(`Pago em ${fmtD(meta.data)}${meta.forma?" via "+meta.forma:""}`,80,yy+4);
+  drawSig(c);c.strokeStyle="#111";c.lineWidth=3;c.beginPath();c.moveTo(80,1180);c.lineTo(620,1180);c.stroke();
+  {const L=locOf(u),EMP=G.dados.empresa||"",nm=L.nome||G.dados.nome||EMP,pc=L.procNome?(G.dados.proc||first(L.procNome)):"",sub=[L.cnpj?"CNPJ "+L.cnpj:L.cpf?"CPF "+L.cpf:EMP,pc?"procurador: "+pc:""].filter(Boolean).join(" · ");
+   c.fillStyle="#111";c.font=`700 34px ${F}`;c.fillText(nm,80,1228);c.fillStyle="#5d5d58";c.font=`400 26px ${F}`;c.fillText(sub,80,1268)}
+  // rodapé da marca: discreto, centralizado
+  {const t1="Recibo feito com ",t2="Kitnô",t3="  ·  app.kitno.com.br";c.font=`500 22px ${F}`;const w1=c.measureText(t1).width,w3=c.measureText(t3).width;c.font=`800 22px ${F}`;const w2=c.measureText(t2).width;
+   const tw=30+w1+w2+w3,x0=(1080-tw)/2,y=1322;c.fillStyle="#ffe600";c.beginPath();if(c.roundRect)c.roundRect(x0,y-18,20,20,5);else c.rect(x0,y-18,20,20);c.fill();
+   c.fillStyle="#8a8a84";c.font=`500 22px ${F}`;c.fillText(t1,x0+30,y);c.fillStyle="#111";c.font=`800 22px ${F}`;c.fillText(t2,x0+30+w1,y);c.fillStyle="#8a8a84";c.font=`500 22px ${F}`;c.fillText(t3,x0+30+w1+w2,y)}
   return cv;
 }
 let rcv=null,rcInfo=null;
@@ -1161,7 +1131,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02h";
+const APPV="2026-12-02g";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);
