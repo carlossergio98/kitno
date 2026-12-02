@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFE600">
+<title>Assinar documento · Kitnô</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#111110;--mute:#5d5d58;--line:#dcdcd5;--bg:#f6f6f2;--card:#fff;--acc:#FFE600;--late:#b42318;--ok:#1d7a3a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 16px calc(48px + env(safe-area-inset-bottom))}
+.logo{height:40px;display:block;margin:4px 0 16px}
+h1{font-size:25px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 12px}.hint{color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.who{display:flex;gap:12px;align-items:center}.who i{flex:none;width:44px;height:44px;border-radius:12px;background:var(--acc);display:grid;place-items:center;font-style:normal;font-size:22px}
+.pp{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}.pp li{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:8px 10px;border-radius:10px;background:#f2f1ea}
+.st{font-weight:800;font-size:13px;white-space:nowrap}.st.ok{color:var(--ok)}.st.wait{color:#8a6d00}
+.doc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 18px;font:16px/1.6 Georgia,"Times New Roman",serif;max-height:62vh;overflow:auto;overflow-wrap:anywhere}
+.doc h1{font:800 18px/1.3 -apple-system,sans-serif;text-align:center;margin:0 0 16px}.doc h4{font:800 16px/1.3 -apple-system,sans-serif;margin:20px 0 6px}
+.doc p{margin:0 0 10px}.doc .sig{text-align:center;margin:24px 0 6px}.doc ul{margin:0 0 10px;padding-left:22px}
+.doc table{width:100%;border-collapse:collapse;font:14px -apple-system,sans-serif;margin:0 0 10px}.doc th,.doc td{border:1px solid var(--line);padding:6px;text-align:left}
+.fade{font-size:14px;color:var(--mute);text-align:center;margin:8px 0 0}
+label{display:block;font-size:16px;font-weight:700;margin:16px 0 6px}
+input[type=text],input[inputmode]{width:100%;min-height:54px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;font:20px/1 -apple-system,sans-serif;letter-spacing:.04em;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid var(--acc);border-color:var(--ink)}
+.pad{position:relative;background:#fff;border:2px dashed #b9b8ad;border-radius:14px;touch-action:none}
+.pad canvas{display:block;width:100%;height:190px}.pad span{position:absolute;left:0;right:0;bottom:36px;text-align:center;color:#9a988c;pointer-events:none;font-size:16px}
+.pad::after{content:"";position:absolute;left:24px;right:24px;bottom:30px;border-bottom:1.5px solid #cfcdc2;pointer-events:none}
+.ck{display:flex;gap:12px;align-items:flex-start;margin:14px 0;font-size:16px;line-height:1.45}.ck input{width:26px;height:26px;flex:none;margin:1px 0 0;accent-color:#111}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:58px;border-radius:14px;border:0;background:var(--acc);color:#111;font:800 19px -apple-system,sans-serif;cursor:pointer;text-decoration:none;box-shadow:inset 0 0 0 2px #111,0 3px 0 #111;margin-top:10px}
+.btn.sec{background:#fff;box-shadow:inset 0 0 0 1.5px #b9b8ad;font-weight:700;font-size:17px;min-height:52px}
+.btn:disabled{opacity:.6}.linkb{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:15px;padding:8px 0;cursor:pointer}
+.err{color:var(--late);font-weight:700;min-height:1.2em;margin:10px 0 0}
+.foto{display:flex;gap:12px;align-items:center}.foto img{width:64px;height:80px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.done{text-align:center;padding:26px 8px}.done .big{font-size:64px;line-height:1}
+.sec-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#111;color:#fff;font-size:15px;margin-right:8px;vertical-align:2px}
+.seal{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+.load{padding:60px 0;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="logo.png" alt="Kitnô">
+<div id="app"><p class="load">Abrindo o documento…</p></div>
+</main>
+<script>
+(()=>{
+const FN="https://mcxwnmgcebqzqvhxywbx.supabase.co/functions/v1/assinar";
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mdIn=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+const mdRows=L=>L.map(l=>l.replace(/^\s*\||\|\s*$/g,"").split("|").map(c=>c.trim()));
+function md2html(md){return String(md||"").split(/\n{2,}/).map(p=>{p=p.replace(/\s+$/,"");if(!p.trim()||p.startsWith("@@FOTOS:"))return"";
+  if(p.startsWith("# "))return`<h1>${mdIn(p.slice(2))}</h1>`;if(p.startsWith("## "))return`<h4>${mdIn(p.slice(3))}</h4>`;
+  const L=p.split("\n");if(L.every(l=>l.startsWith(">")))return`<p class="sig">${L.map(l=>mdIn(l.replace(/^>\s?/,""))).join("<br>")}</p>`;
+  if(L.every(l=>l.startsWith("- ")))return`<ul>${L.map(l=>`<li>${mdIn(l.slice(2))}</li>`).join("")}</ul>`;
+  if(L.every(l=>l.trim().startsWith("|"))){const R=mdRows(L).filter(r=>!r.every(c=>/^:?-+:?$/.test(c)));return`<table>${R.map((r,i)=>`<tr>${r.map(c=>i?`<td>${mdIn(c)}</td>`:`<th>${mdIn(c)}</th>`).join("")}</tr>`).join("")}</table>`}
+  return`<p>${L.map(mdIn).join("<br>")}</p>`}).join("")}
+const quando=iso=>iso?new Date(iso).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).replace(","," às"):"";
+const call=b=>fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({ok:false,erro:"Sem internet. Confira a conexão e tente de novo."}));
+const T=(location.hash||"").slice(1);
+let D=null,selfie=null;
+
+function pessoas(L){return`<ul class="pp">${L.map(p=>`<li><span>${esc(p.nome)} <span class="hint">· ${esc(p.papel||"")}</span></span><span class="st ${p.status==="assinado"?"ok":"wait"}">${p.status==="assinado"?"✓ Assinou":"Aguardando"}</span></li>`).join("")}</ul>`}
+function feito(fin){
+  const L=D.todos,falta=L.filter(p=>p.status!=="assinado").length;
+  app.innerHTML=`<div class="done"><div class="big">✅</div><h1>Você assinou!</h1><p class="hint">${esc(D.titulo)}</p></div>
+  ${fin?`<a class="btn" href="${esc(fin)}">Baixar documento assinado</a><p class="hint" style="margin-top:12px">O PDF tem uma página final com o registro de todas as assinaturas. Guarde uma cópia.</p>`:`<div class="card"><p><b>Falta${falta>1?"m":""} ${falta} pessoa${falta>1?"s":""} assinar.</b> Quando todos assinarem, você poderá baixar o documento assinado por este mesmo link.</p>${pessoas(L)}</div>`}
+  <p class="seal">Código de verificação: <b>${esc(D.codigo)}</b>. Qualquer pessoa pode conferir a autenticidade em <a href="verificar.html#${esc(D.codigo)}">app.kitno.com.br/verificar.html</a>.</p>`}
+
+async function abrir(){
+  if(!/^[A-Za-z0-9]{32}$/.test(T)){app.innerHTML=`<h1>Link incompleto</h1><p>Abra o link exatamente como recebeu no WhatsApp. Se não funcionar, peça um novo a quem enviou.</p>`;return}
+  D=await call({acao:"ver",t:T});
+  if(!D.ok){app.innerHTML=`<h1>Não deu para abrir</h1><p>${esc(D.erro||"Tente de novo em instantes.")}</p>`;return}
+  if(D.eu.status==="assinado"){D.todos=D.todos||[];feito(D.final_url);return}
+  app.innerHTML=`<h1>Assinatura do documento</h1>
+  <div class="card who"><i>✍️</i><div><b>${esc(D.eu.nome)}</b><br><span class="hint">Você assina como <b>${esc(D.eu.papel||"parte")}</b></span></div></div>
+  <h2><span class="sec-n">1</span>Leia o documento</h2>
+  <p class="hint">${esc(D.titulo)}</p>
+  <div class="doc" id="doc">${md2html(D.md)}</div>
+  <p class="fade">Role o texto até o fim. ${D.pdf_url?`<a href="${esc(D.pdf_url)}">Baixar em PDF</a>`:""}</p>
+  <div class="card"><b>Quem assina este documento</b>${pessoas(D.todos)}</div>
+  <h2><span class="sec-n">2</span>Confirme que é você</h2>
+  <form id="f" novalidate>
+  <label for="cpf">${D.eu.pedeDoc?"Digite seu CPF (ou CNPJ)":"Digite seu CPF"+(D.eu.doc.length>16?" ou CNPJ":"")+" para confirmar"}</label>
+  <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="18">
+  ${D.eu.doc?`<p class="hint" style="margin-top:6px">Cadastrado neste documento: ${esc(D.eu.doc)}</p>`:""}
+  <h2><span class="sec-n">3</span>Assine com o dedo</h2>
+  <div class="pad"><canvas id="sig" aria-label="Espaço para desenhar sua assinatura"></canvas><span id="sigH">Assine aqui</span></div>
+  <button type="button" class="linkb" id="lim">Apagar e assinar de novo</button>
+  <div class="card"><b>Deixe a assinatura mais segura (opcional)</b>
+   <div class="foto" style="margin-top:10px"><img id="fImg" hidden alt="Sua foto"><div style="flex:1"><button type="button" class="btn sec" id="fBtn">📷 Tirar uma foto minha agora</button><input id="fIn" type="file" accept="image/*" capture="user" hidden></div></div>
+   <label class="ck" style="font-weight:400"><input type="checkbox" id="geo"><span>Registrar a minha localização no momento da assinatura</span></label>
+  </div>
+  <label class="ck" style="font-weight:400"><input type="checkbox" id="ok"><span>Li o documento inteiro, concordo com ele e aceito assiná-lo por meio eletrônico. Reconheço esta assinatura como minha, com a mesma validade da assinatura feita à mão.</span></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="btn" id="go" type="submit">Assinar documento</button>
+  </form>
+  <p class="seal">Ao assinar, ficam registrados no documento: data e hora, endereço de internet (IP), o aparelho usado e a impressão digital do arquivo, para garantir que ninguém altere o texto depois. Código: <b>${esc(D.codigo)}</b>.</p>`;
+  liga()}
+
+function liga(){
+  const sc=$("#sig"),cx=sc.getContext("2d");let on=false,dn=false,last=null,traços=0;
+  const size=()=>{const r=sc.getBoundingClientRect(),d=Math.max(2,devicePixelRatio||1);const old=on?sc.toDataURL():null;sc.width=r.width*d;sc.height=r.height*d;cx.setTransform(d,0,0,d,0,0);cx.lineWidth=2.8;cx.lineCap=cx.lineJoin="round";cx.strokeStyle="#16245e";if(old){const i=new Image();i.onload=()=>cx.drawImage(i,0,0,r.width,r.height);i.src=old}};
+  size();addEventListener("resize",size);
+  const pt=e=>{const r=sc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  sc.addEventListener("pointerdown",e=>{dn=true;last=pt(e);sc.setPointerCapture(e.pointerId);on=true;$("#sigH").hidden=true;traços++});
+  sc.addEventListener("pointermove",e=>{if(!dn)return;const p=pt(e);cx.beginPath();cx.moveTo(last.x,last.y);cx.lineTo(p.x,p.y);cx.stroke();last=p});
+  ["pointerup","pointercancel"].forEach(t=>sc.addEventListener(t,()=>dn=false));
+  $("#lim").onclick=()=>{cx.clearRect(0,0,sc.width,sc.height);on=false;traços=0;$("#sigH").hidden=false};
+  const cpf=$("#cpf");cpf.addEventListener("input",()=>{const d=cpf.value.replace(/\D/g,"").slice(0,14);cpf.value=d.length<=11?d.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})\.(\d{3})(\d)/,"$1.$2.$3").replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/,"$1.$2.$3-$4"):d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/,"$1.$2.$3/$4-$5")});
+  $("#fBtn").onclick=()=>$("#fIn").click();
+  $("#fIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{selfie=await reduz(f);$("#fImg").src=selfie;$("#fImg").hidden=false;$("#fBtn").textContent="📷 Tirar outra foto"}catch(x){selfie=null}};
+  const corta=()=>{const w=sc.width,h=sc.height,d=cx.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1-x0<30||y1-y0<10)return null;const o=document.createElement("canvas"),pad=10;o.width=Math.min(1200,x1-x0+pad*2);o.height=Math.min(500,y1-y0+pad*2);o.getContext("2d").drawImage(sc,x0-pad,y0-pad,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")};
+  $("#f").addEventListener("submit",async e=>{e.preventDefault();const err=$("#err");err.textContent="";
+    const doc=cpf.value.replace(/\D/g,"");if(doc.length!==11&&doc.length!==14){err.textContent="Digite o seu CPF completo.";cpf.focus();return}
+    const sig=corta();if(!on||!sig){err.textContent="Desenhe a sua assinatura no quadro.";return}
+    if(!$("#ok").checked){err.textContent="Marque a caixa dizendo que leu e concorda.";return}
+    const go=$("#go");go.disabled=true;go.textContent="Assinando…";
+    let geo=null;if($("#geo").checked&&navigator.geolocation){geo=await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>r(null),{enableHighAccuracy:true,timeout:9000,maximumAge:0}))}
+    const r=await call({acao:"assinar",t:T,doc,hash:D.pdf_hash,sig,selfie,geo,aceite:true});
+    if(!r.ok){go.disabled=false;go.textContent="Assinar documento";err.textContent=r.erro||"Não deu certo. Tente de novo.";return}
+    const v=await call({acao:"ver",t:T});if(v.ok)D=v;D.todos=D.todos||[];scrollTo(0,0);feito(r.final_url||v.final_url)});
+}
+async function reduz(f){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+  const S=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*S);c.height=Math.round(img.height*S);c.getContext("2d").drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.78)}
+abrir();
+})();
+</script>
+</body>
+</html>
