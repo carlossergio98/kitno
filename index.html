@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitnô</title>
-<meta name="theme-color" content="#111110">
+<meta name="theme-color" content="#121110">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-96.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Nunito:wght@900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&family=Nunito:wght@900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, quick owner's ledger — answers "who paid, who didn't, what came in" at a glance
    IDEA: the rent book and cash book a landlord keeps in his pocket
@@ -125,27 +125,154 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
 .vit{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px;margin-top:6px}.vit input[data-f=obs]{grid-column:1/-1}
 .db{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-top:10px}.db [data-k=desc]{grid-column:1/-1}
 form label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:14px 0}.ck input{width:22px;height:22px;min-height:22px;flex:none}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--acc,#FFE600);color:#111;border:1.5px solid #111;border-radius:14px;padding:14px;font:700 16px "Hanken Grotesk",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.qrbox{background:#fff;border-radius:12px;padding:10px;max-width:280px;margin:10px auto}.qrbox svg{width:100%;height:auto;display:block}
+body.ro [data-a="edit"][data-v=""],body.ro #fMod,body.ro #locBox,body.ro #acBox,body.ro #coraBox{display:none}
 form label.fbtn{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
+
+/* ===== Design 2: cada cor tem um significado =====
+   verde = dinheiro entrou · laranja = falar com o inquilino · turquesa = Pix
+   azul = documentos · vermelho = apagar · amarelo = ação principal da tela · cinza = secundário */
+:root{--pix:light-dark(#0b8f84,#3fd0c2);--doc:light-dark(#1d5fd1,#8db4ff);--talk:light-dark(#ea6a0a,#ff9a4d);--okb:light-dark(#178a3e,#22a253)}
+.btn{border:0;background:var(--plane);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent);transition:transform .08s ease,filter .15s ease;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.96)}.btn:hover{filter:brightness(.97)}
+.btn.pri{background:var(--acc);color:#111;box-shadow:inset 0 0 0 1.5px #111,0 2px 0 #111}
+.btn.dark{background:var(--ink);color:var(--bg);box-shadow:none}
+.btn.del{background:color-mix(in srgb,var(--late) 10%,var(--bg));color:var(--late);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--late) 35%,transparent)}
+.btn::before{content:none;flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.btn.sm::before{width:16px;height:16px}
+/* verde: recebi */
+.btn[data-a="pagar"],.btn[data-a="parc"],.btn[data-a="reajok"],form[data-cora] button[type=submit]{background:var(--acc);color:#121110;box-shadow:none}
+.btn[data-a="pagar"],.btn[data-a="parc"],form[data-cora] button[type=submit]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5L19.5 7'/%3E%3C/svg%3E")}
+/* laranja: falar com o inquilino */
+.btn[data-a="cobrar"],.btn[data-a="pixWa"],#rWa,a.btn[href*="wa.me"]{background:var(--coral);color:#121110;box-shadow:none}
+.btn[data-a="cobrar"],.btn[data-a="pixWa"],#rWa,a.btn[href*="wa.me"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z'/%3E%3C/svg%3E")}
+a.btn[href^="tel:"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E")}
+/* turquesa: Pix */
+.btn[data-a="pix"],.btn[data-a="pixCopy"]{background:var(--plane);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.8 21.2 12 12 21.2 2.8 12z'/%3E%3Cpath d='M8.5 12h7'/%3E%3C/svg%3E")}
+/* azul: documentos */
+.btn[data-a="reciboM"],.btn[data-a="recibo"],.btn[data-a="coraRec"],.btn[data-a="docPdf"],.btn[data-a="ct"],.btn[data-a="cf"],.btn[data-a="vi"],.btn[data-a="docOpen"],.btn[data-a="rCopy"],.btn[data-a="rSave"],.btn[data-a="diRel"]{background:color-mix(in srgb,var(--doc) 13%,var(--bg));color:var(--doc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--doc) 40%,transparent);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E")}
+.btn[data-a="rCopy"],.btn[data-a="docCopy"],.btn[data-a="copyEl"],.btn[data-a="cpJson"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E")}
+.btn[data-a="conv"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/%3E%3C/svg%3E")}
+.btn[data-a="edit"],.btn[data-a="ficha"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E")}
+.btn[data-a="undo"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E")}
+.btn[data-a="coraSync"],.btn[data-a="idxNow"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1'/%3E%3Cpath d='M18 3v4.5h-4.5M6 21v-4.5h4.5'/%3E%3C/svg%3E")}
+.btn[data-a="open"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.btn[data-a="docDel"],.btn[data-a="acordoDel"],.btn[data-a="acDel"],.btn[data-a="coraOff"],.btn[data-a="sigDel"],.btn[data-a="coraIgn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E")}
+.btn.zz{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+.btn[data-a="pagar"]::before,.btn[data-a="parc"]::before,.btn[data-a="cobrar"]::before,.btn[data-a="pixWa"]::before,.btn[data-a="pix"]::before,.btn[data-a="pixCopy"]::before,.btn[data-a="reciboM"]::before,.btn[data-a="recibo"]::before,.btn[data-a="coraRec"]::before,.btn[data-a="docPdf"]::before,.btn[data-a="ct"]::before,.btn[data-a="cf"]::before,.btn[data-a="vi"]::before,.btn[data-a="rCopy"]::before,.btn[data-a="docCopy"]::before,.btn[data-a="copyEl"]::before,.btn[data-a="conv"]::before,.btn[data-a="edit"]::before,.btn[data-a="ficha"]::before,.btn[data-a="undo"]::before,.btn[data-a="coraSync"]::before,.btn[data-a="idxNow"]::before,.btn[data-a="docDel"]::before,.btn[data-a="acordoDel"]::before,.btn[data-a="acDel"]::before,.btn[data-a="coraOff"]::before,.btn[data-a="sigDel"]::before,.btn[data-a="coraIgn"]::before,.btn[data-a="rSave"]::before,.btn[data-a="diRel"]::before,.btn[data-a="cpJson"]::before,.btn[data-a="open"]::before,form[data-cora] button[type=submit]::before,#rWa::before,a.btn[href*="wa.me"]::before,a.btn[href^="tel:"]::before{content:""}
+.alert .btn[data-a="open"]::before{content:none}
+.btn:disabled{opacity:.55;transform:none}
+/* legenda das cores */
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin:8px 0 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* abas: a aba atual ganha um destaque amarelo e um contador */
+nav.tabs button{position:relative}
+nav.tabs button svg{box-sizing:content-box;padding:4px 16px;border-radius:99px;transition:background .15s}
+nav.tabs button.on svg{background:var(--acc);color:#111}
+nav.tabs button.on{color:var(--ink);font-weight:800}
+.badge{position:absolute;top:6px;left:calc(50% + 10px);min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--late);color:#fff;font:800 12px/20px "Hanken Grotesk",sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg)}.badge:empty{display:none}
+/* início */
+.hello{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 0 6px}
+.hello h2{font-size:28px;margin:0}.hello p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.streak{flex:none;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--acc) 40%,var(--bg));font-weight:800;font-size:14px;white-space:nowrap}
+.hero{position:relative;overflow:hidden}
+.hero .pct{position:absolute;top:16px;right:18px;font-weight:900;font-size:22px}
+.bar{height:16px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.bar i{background:linear-gradient(90deg,var(--acc),#ffd000);border-right:0;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.hero.full .bar i{background:linear-gradient(90deg,#22c55e,var(--okb))}
+.kpi{border:0;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent);border-left:5px solid var(--line);font:inherit;color:inherit}
+.kpi.k-ok{border-left-color:var(--ok)}.kpi.k-open{border-left-color:var(--open)}.kpi.k-late{border-left-color:var(--late)}
+.kpi.k-late b{color:var(--late)}.kpi.k-ok b{color:var(--ok)}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:16px;border-radius:16px;margin:10px 0 4px;background:var(--ink);color:var(--bg)}
+.next small{display:block;opacity:.7;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.next b{display:block;font-size:18px;line-height:1.25}.next span{display:block;opacity:.8;font-size:14px}
+.next.done{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ink)}
+.alert{border-left:5px solid var(--line)}
+.alert.k-late{border-left-color:var(--late)}.alert.k-warn{border-left-color:var(--mid)}.alert.k-new{border-left-color:var(--doc)}.alert.k-ok{border-left-color:var(--ok)}.alert.k-info{border-left-color:var(--line)}
+/* cobrança: faixa de status em cada linha */
+#cobList .row{border-left:4px solid transparent;padding-left:10px}
+#cobList .row.s-atrasado,#cobList .row.s-acordo{border-left-color:var(--late)}#cobList .row.s-aberto{border-left-color:var(--open)}#cobList .row.s-pago{border-left-color:var(--ok)}
+/* recompensa: comemoração ao receber */
+.yay{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.9);z-index:70;background:var(--okb);color:#fff;padding:16px 22px;border-radius:18px;font-weight:800;font-size:18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1.4,.4,1);max-width:88vw}
+.yay.on{opacity:1;transform:translate(-50%,0) scale(1)}.yay small{display:block;font-weight:600;font-size:14px;opacity:.9;margin-top:2px}
+.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:69;pointer-events:none;border-radius:2px;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.btn,.bar i,.yay{transition:none}}
+
+/* ===== Design 3 · Âmbar: uma família quente só (amarelo, ouro, coral) sobre grafite; claro/escuro segue o celular =====
+   amarelo = marca, ação principal e dinheiro que entrou · coral = atraso e cobrança · neutro = todo o resto */
+:root{--bg:light-dark(#faf8f2,#121110);--ink:light-dark(#1a1915,#f4f1e6);--mute:light-dark(#6b6553,#a8a391);
+--plane:light-dark(#ffffff,#1c1b18);--line:light-dark(#e3ddcb,#2e2c26);--acc:#ffe600;--accInk:#121110;
+--ok:light-dark(#7a5c00,#ffe600);--late:light-dark(#c23a1c,#ff7a59);--open:light-dark(#6b6553,#cfc9b4);--mid:light-dark(#a8650a,#ffb347);
+--coral:#ff7a59;--ring:light-dark(#f2b705,#ffe600);--doc:var(--ink);--okb:var(--acc);--talk:var(--coral);--pix:var(--ink);--num:"Space Grotesk","Manrope",system-ui,sans-serif}
+body{font-family:Manrope,"Hanken Grotesk",system-ui,sans-serif;padding-bottom:104px}
+h2,h3,.ph h2,.hero .big,.kpi b,.ring b,.mcell b,.row .v,.tbl td,.hello h2{font-family:var(--num)}
+h2{letter-spacing:-.01em}
+.btn{border-radius:12px}.btn.pri{box-shadow:none}.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.del{background:color-mix(in srgb,var(--late) 12%,var(--plane));color:var(--late);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--late) 40%,transparent)}
+.chip{background:var(--plane)}.chip.on{background:var(--acc);color:#121110;border-color:var(--acc)}
+.month button,.x{background:var(--plane)}
+input,select,textarea,.search{background:var(--plane)}
+.card,.alert{background:var(--plane);border:1px solid var(--line);border-left:1px solid var(--line)}
+.alert{border-radius:16px}
+.alert.k-late{border-color:color-mix(in srgb,var(--late) 45%,var(--line));background:color-mix(in srgb,var(--late) 7%,var(--plane))}
+.alert.k-new,.alert.k-ok{border-color:color-mix(in srgb,var(--ring) 55%,var(--line))}
+.alert.k-warn,.alert.k-info{border-color:var(--line)}
+/* herói com anel */
+.hero{background:var(--plane);border:1px solid var(--line);border-radius:22px}
+.htop{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.ring{position:relative;width:108px;aspect-ratio:1;flex:none;display:grid;place-items:center;text-align:center}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--ring) calc(var(--p,0)*1%),var(--line) 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 12px),#000 calc(100% - 11px));mask:radial-gradient(farthest-side,#0000 calc(100% - 12px),#000 calc(100% - 11px))}
+.ring b{display:block;font-size:26px;line-height:1}.ring span{font-size:11px;color:var(--mute)}
+.hero .pct{position:static;font-size:26px}
+.hfig small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.hfig{min-width:0;flex:1}.hero .big{font-size:clamp(22px,6.6vw,34px);font-weight:700;color:light-dark(#121110,#ffe600);display:inline-block;box-shadow:inset 0 -.28em 0 light-dark(#ffe600,transparent);margin:4px 0 2px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:16px;box-shadow:none}
+.kpi.k-ok b{color:var(--ok)}.kpi.k-open b{color:var(--ink)}.kpi.k-ok,.kpi.k-open{border-left-color:var(--line)}.kpi.k-late{border-left-color:color-mix(in srgb,var(--late) 40%,var(--line))}
+.kpi.k-late{background:color-mix(in srgb,var(--late) 9%,var(--bg));border-color:color-mix(in srgb,var(--late) 40%,var(--line))}
+.streak{background:var(--plane);border:1px solid var(--line);color:light-dark(#121110,#ffe600)}
+/* próximo passo: o único bloco amarelo da tela */
+.next{background:var(--acc);color:#121110;border-radius:20px}
+.next small{opacity:.75}.next span{opacity:.85}
+.next .btn.pri{background:#121110;color:#ffe600}
+.next.done{background:var(--plane);color:var(--ink);border:1px solid var(--line)}
+/* pago = amarelo */
+.p-pago{background:var(--acc);color:#121110}
+.mcell{background:var(--plane)}.mcell.pago{background:var(--acc);border-color:var(--acc);color:#121110}
+.mcell.atrasado{background:color-mix(in srgb,var(--late) 14%,var(--plane))}
+#cobList .row.s-pago{border-left-color:var(--ring)}#cobList .row.s-aberto{border-left-color:var(--line)}
+.yay{background:var(--acc);color:#121110;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.badge{background:var(--coral);color:#121110}
+/* barra de abas flutuante */
+nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:4px;border:1px solid var(--line);border-radius:22px;background:var(--plane);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+nav.tabs button{height:58px;font-size:12px}
+nav.tabs button.on{color:light-dark(#121110,#ffe600)}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom))}.updbar{bottom:calc(96px + env(safe-area-inset-bottom))}
+.panel{border:1px solid var(--line);border-bottom:0}
+.gate{background:#121110;color:#f4f1e6;color-scheme:dark}.gate p{color:#a8a391}
 </style>
 </head>
 <body>
+<button id="upd" class="updbar" hidden data-a="reload">Versão nova do Kitnô. Toque para atualizar</button>
 <header><h1 class="brand"><img src="icon-96.png" alt="" width="34" height="34" style="border-radius:9px">Kitnô</h1><span class="sync" id="sync">Carregando…</span></header>
 <main>
   <section class="view on" id="v-inicio">
+    <div class="hello" id="hello"></div>
     <div class="month"><button data-a="mv" data-v="-1" aria-label="Mês anterior">‹</button><strong class="mLabel"></strong><button data-a="mv" data-v="1" aria-label="Próximo mês">›</button></div>
-    <div class="hero">
-      <div class="big" id="hRec">R$ 0</div>
-      <div class="of" id="hOf"></div>
-      <div class="bar"><i id="hBar" style="width:0"></i></div>
+    <div class="hero" id="hero">
+      <div class="htop"><div class="ring" id="hRing"><div><b id="hPct"></b><span>do mês</span></div></div>
+      <div class="hfig"><small>Recebido</small><div class="big" id="hRec">R$ 0</div><div class="of" id="hOf"></div></div></div>
+      <div class="bar" hidden><i id="hBar" style="width:0"></i></div>
       <div class="kpis">
-        <div class="kpi"><b id="kPago">0</b><span>pagos</span></div>
-        <div class="kpi"><b id="kAberto">0</b><span>em aberto</span></div>
-        <div class="kpi"><b id="kAtr">0</b><span>atrasados</span></div>
+        <button class="kpi k-ok" data-a="kpi" data-v="Pagos"><b id="kPago">0</b><span>pagos</span></button>
+        <button class="kpi k-open" data-a="kpi" data-v="Pendentes"><b id="kAberto">0</b><span>em aberto</span></button>
+        <button class="kpi k-late" data-a="kpi" data-v="Atrasados"><b id="kAtr">0</b><span>atrasados</span></button>
       </div>
       <div class="split" id="hSplit"></div>
     </div>
+    <div id="next"></div>
     <h3>Precisa de atenção</h3>
     <div id="alerts"></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>dinheiro e ação principal</span><span><i style="background:var(--coral)"></i>cobrança e atraso</span><span><i style="background:var(--line)"></i>todo o resto</span></div>
   </section>
 
   <section class="view" id="v-imoveis">
@@ -190,10 +317,15 @@ form label.fbtn{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
     <details><summary>Multa, juros e prazos</summary><form id="fRegras"></form></details>
     <details><summary>Mensagens do WhatsApp</summary><div id="tplBox"></div></details>
     <details><summary>Listas (categorias, itens, formas, motivos)</summary><form id="fListas"></form></details>
+    <details><summary>Notificações no celular<span id="notiN"></span></summary><div id="notiBox"></div></details>
+    <details><summary>Banco Cora (baixa automática do Pix)<span id="coraN"></span></summary><div id="coraBox"></div></details>
+    <details><summary>Cadastros recebidos<span id="cadN"></span></summary><div id="cadBox"></div></details>
+    <details><summary>Locadores (você e seu pai)</summary><div id="locBox"></div></details>
+    <details><summary>Acessos (quem pode consultar)</summary><div id="acBox"></div></details>
     <details><summary>Diário de serviços</summary><div class="chips" id="fDi"></div><div id="diBox"></div><div class="wrap"><button class="btn dark" data-a="svNew" data-v="">+ Registrar serviço</button><button class="btn" data-a="diRel">Copiar relatório</button></div></details>
     <details><summary>Fornecedores</summary><div id="fornBox"></div></details>
     <details><summary>Modelos de contrato e confissão</summary><form id="fMod"><p class="hint">Edite o texto à vontade. Mantenha os campos entre chaves duplas, como {{ALUGUEL}}: o app troca pelos dados do imóvel. **texto** sai em negrito e ## no começo da linha vira título de cláusula.</p><label>Contrato de locação</label><textarea name="contrato" rows="14" id="modC"></textarea><label>Confissão de dívida</label><textarea name="confissao" rows="14" id="modF"></textarea><div class="wrap"><button class="btn" type="submit">Salvar modelos</button></div></form></details>
-    <details><summary>Índices de reajuste</summary><p class="hint" id="idxInfo"></p><form id="idxForm"><div class="two"><div><label>Mês</label><input id="iMes" type="month"></div><div><label>IPCA do mês (%)</label><input id="iIpca" type="number" step="0.01" inputmode="decimal"></div></div><label>IGP-M do mês (%)</label><input id="iIgpm" type="number" step="0.01" inputmode="decimal"><div class="wrap"><button class="btn" type="submit">Lançar índice</button></div></form></details>
+    <details><summary>Índices de reajuste</summary><p class="hint" id="idxInfo"></p><p class="hint">O Kitnô busca IPCA, IGP-M e INPC no Banco Central sozinho, uma vez por dia. Só lance à mão se precisar.</p><div class="wrap"><button class="btn" data-a="idxNow">Buscar agora no Banco Central</button></div><form id="idxForm"><div class="two"><div><label>Mês</label><input id="iMes" type="month"></div><div><label>IPCA do mês (%)</label><input id="iIpca" type="number" step="0.01" inputmode="decimal"></div></div><label>IGP-M do mês (%)</label><input id="iIgpm" type="number" step="0.01" inputmode="decimal"><div class="wrap"><button class="btn" type="submit">Lançar índice</button></div></form></details>
     <details><summary>Lixeira</summary><div id="lixo"></div></details>
     <details><summary>Minha conta</summary><p class="hint" id="contaInfo"></p><div class="wrap"><button class="btn" data-a="sair">Sair da conta</button></div></details>
     <details><summary>Backup</summary><p class="hint">Os dados ficam no banco do app, com cópia neste aparelho, e toda segunda sai um backup para o seu Google Drive.</p><div class="wrap"><button class="btn" data-a="expCsv">Baixar caixa (.csv)</button><button class="btn" data-a="expJson">Baixar backup (.json)</button><button class="btn" data-a="cpJson">Copiar backup</button></div></details>
@@ -201,9 +333,9 @@ form label.fbtn{display:inline-flex;margin:0;color:var(--ink);font-size:14px}
 </main>
 
 <nav class="tabs">
-  <button data-a="tab" data-v="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9H3z"/></svg>Início</button>
+  <button data-a="tab" data-v="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9H3z"/></svg>Início<span class="badge" id="bInicio"></span></button>
   <button data-a="tab" data-v="imoveis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></svg>Imóveis</button>
-  <button data-a="tab" data-v="cobranca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M9 10h6"/></svg>Cobrança</button>
+  <button data-a="tab" data-v="cobranca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M9 10h6"/></svg>Cobrança<span class="badge" id="bCob"></span></button>
   <button data-a="tab" data-v="caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Caixa</button>
   <button data-a="tab" data-v="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
 </nav>
@@ -255,7 +387,7 @@ let IDX=lsGet("csl_idx")||{ipca:{},igpm:{}};
 let docsG=lsGet("csl_docs")||[],vist=lsGet("csl_vist")||[],diario=lsGet("csl_diario")||[],MOD=lsGet("csl_mod")||null;
 let loaded=units.length>0;
 let cur={y:now.getFullYear(),m:now.getMonth()};
-let fTipo="Todos",fCob="Pendentes",q="",tab="inicio";
+let fTipo="Todos",fCob="Pendentes",q="",tab="inicio",alAll=false;
 
 /* ---------- regras ---------- */
 const vencD=(u,y,m)=>new Date(y,m,Math.min(Number(u.dia)||10,28));
@@ -283,7 +415,7 @@ function dividas(u){
   for(;k<=fim;k=addM(k,1)){const[y,m]=k.split("-").map(Number);if(status(u,y,m-1)==="atrasado")out.push({k,...encargos(u,y,m-1)})}
   return out;
 }
-const idxKey=s=>/igp/i.test(s||"")?"igpm":"ipca";
+const idxKey=s=>/igp/i.test(s||"")?"igpm":/inpc/i.test(s||"")?"inpc":"ipca";
 function nextAdj(u){
   if(u.prx)return u.prx;if(!u.ini)return"";
   const[y,m,d]=u.ini.split("-").map(Number);const lim=new Date(today);lim.setDate(lim.getDate()+60);
@@ -295,7 +427,7 @@ function reajInfo(u){
   const tbl=(IDX&&IDX[idxKey(u.idx)])||{},k=d.slice(0,7);let f=1;const miss=[],meses=[];
   for(let i=12;i>=1;i--){const q=addM(k,-i);meses.push(q);const v=tbl[q];if(v==null)miss.push(q);else f*=1+Number(v)/100}
   const pct=(f-1)*100,a=+u.alu||0;
-  return{d,pct,neg:f<1,novo:Math.round(a*Math.max(f,1)*100)/100,miss,de:meses[0],ate:meses[11],idx:idxKey(u.idx)==="igpm"?"IGP-M":"IPCA"};
+  return{d,pct,neg:f<1,novo:Math.round(a*Math.max(f,1)*100)/100,miss,de:meses[0],ate:meses[11],idx:{igpm:"IGP-M",inpc:"INPC"}[idxKey(u.idx)]||"IPCA"};
 }
 const lancU=id=>lanc.filter(l=>l.imv===id);
 const rentPaid=(u,k)=>lanc.filter(l=>l.imv===u.id&&l.ref===k&&l.tipo==="E"&&l.cat==="Aluguel").reduce((t,l)=>t+(+l.valor||0),0);
@@ -306,9 +438,10 @@ const base=u=>String(u.end||"").split("—")[0].trim()||"Sem endereço";
 /* ---------- mensagens ---------- */
 function ctxU(u,y,m,extra){
   const e=encargos(u,y,m);
-  return Object.assign({NOME:first(u.inq),VALOR:num(u.alu),DIA:u.dia||"10","MÊS/ANO":mExt(mk(y,m)),DIAS:String(e.dias),PIX:G.dados.pix||"",TOTAL:num(e.total),MULTA:num(e.multa),JUROS:num(e.juros),VALOR_ATUAL:num(u.alu)},extra||{});
+  return Object.assign({NOME:first(u.inq),VALOR:num(u.alu),DIA:u.dia||"10","MÊS/ANO":mExt(mk(y,m)),DIAS:String(e.dias),PIX:pixChave(u),PIX_COPIA:pixDe(u,e.total&&e.dias?e.total:+u.alu,mk(y,m)),TOTAL:num(e.total),MULTA:num(e.multa),JUROS:num(e.juros),VALOR_ATUAL:num(u.alu)},extra||{});
 }
-const fill=(t,c)=>String(t||"").replace(/\[([^\]]+)\]/g,(a,k)=>c[k.toUpperCase()]!=null&&c[k.toUpperCase()]!==""?c[k.toUpperCase()]:a);
+const fill0=(t,c)=>String(t||"").replace(/\[([^\]]+)\]/g,(a,k)=>c[k.toUpperCase()]!=null&&c[k.toUpperCase()]!==""?c[k.toUpperCase()]:a);
+const fill=(t,c)=>fill0(c&&c.PIX_COPIA===""?String(t||"").replace(/\n*Pix copia e cola \(já com o valor\):\s*\[PIX_COPIA\]/g,"").replace(/\[PIX_COPIA\]/g,""):t,c);
 function sugTpl(u,y,m){
   const s=status(u,y,m),T=G.tpls,find=w=>T.findIndex(t=>(t.nome+" "+t.quando).toLowerCase().includes(w));
   let i=-1;
@@ -342,14 +475,43 @@ function renderInicio(){
   $("#kPago").textContent=c.pago;$("#kAberto").textContent=c.aberto;$("#kAtr").textContent=c.atrasado;
   $("#hSplit").innerHTML=`<span>Meu CNPJ: <b>${brl(eu)}</b></span><span>CNPJ do pai: <b>${brl(pai)}</b></span>`;
   const in30=addDays(TODAY,30),in60=addDays(TODAY,60),al=[];
-  units.filter(u=>status(u,y,m)==="atrasado").sort((a,b)=>encargos(b,y,m).dias-encargos(a,y,m).dias).forEach(u=>{const e=encargos(u,y,m);al.push({u,t:`${u.id} · ${u.inq}`,s:`${e.dias} dias de atraso · hoje ${brl(e.total)}`,b:`<button class="btn sm pri" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button>`})});
-  acordos.filter(a=>a.st!=="Quitado").forEach(a=>a.parcelas.forEach((p,i)=>{if(!p.pago&&p.venc<=addDays(TODAY,3)){const u=unitById(a.imv);if(u)al.push({u,t:`${a.imv} · parcela ${i+1}/${a.parcelas.length} do acordo`,s:`${brl(p.valor)} · ${p.venc<TODAY?"venceu":"vence"} ${fmtD(p.venc)}`})}}));
-  units.map(u=>({u,r:reajInfo(u)})).filter(x=>x.r&&x.r.d<=in60).forEach(({u,r})=>al.push({u,t:`${u.id} · reajuste ${r.d<TODAY?"atrasado":"chegando"} (${fmtD(r.d)})`,s:r.miss.length?`${r.idx}: faltam índices de ${r.miss.map(mLbl).join(", ")}`:r.neg?`${r.idx} negativo — mantém ${brl(u.alu)}`:`${brl(u.alu)} → ${brl(r.novo)} (${r.idx} ${pctF(r.pct)})`}));
-  units.filter(u=>u.st==="Ocupado"&&u.ven&&u.ven<=in30).forEach(u=>al.push({u,t:`${u.id} · contrato ${u.ven<TODAY?"vencido":"vencendo"}`,s:`${u.ven<TODAY?"Venceu":"Vence"} em ${fmtD(u.ven)} — renovar ou fazer aditivo`}));
-  units.filter(u=>u.st!=="Ocupado").forEach(u=>al.push({u,t:`${u.id} · ${u.st}`,s:`Sem inquilino · ${brl(u.alu)} parado por mês`}));
-  diario.filter(s=>s.status==="Pendente"&&s.data&&s.data<=addDays(TODAY,-7)).forEach(s=>{const u=unitById(s.imv);if(u)al.push({u,t:`${u.id} · serviço pendente há mais de 7 dias`,s:`${s.tipo}: ${s.desc}`,b:`<button class="btn sm" data-a="svEd" data-v="${esc(s.id)}">Abrir</button>`})});
-  units.filter(u=>u.st==="Ocupado"&&digits(u.tel).length<10).forEach(u=>al.push({u,t:`${u.id} · sem telefone`,s:`Complete o cadastro de ${first(u.inq)||"o inquilino"} para cobrar pelo WhatsApp`}));
-  $("#alerts").innerHTML=al.length?al.map(a=>`<div class="alert"><div><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div><div class="acts">${a.b||""}<button class="btn sm" data-a="open" data-v="${esc(a.u.id)}">Ver</button></div></div>`).join(""):`<p class="empty">${loaded?"Tudo em dia neste mês.":"Carregando seus imóveis…"}</p>`;
+  units.filter(u=>status(u,y,m)==="atrasado").sort((a,b)=>encargos(b,y,m).dias-encargos(a,y,m).dias).forEach(u=>{const e=encargos(u,y,m);al.push({u,k:"late",t:`${u.id} · ${u.inq}`,s:`${e.dias} dias de atraso · hoje ${brl(e.total)}`,b:`<button class="btn sm pri" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button>`})});
+  acordos.filter(a=>a.st!=="Quitado").forEach(a=>a.parcelas.forEach((p,i)=>{if(!p.pago&&p.venc<=addDays(TODAY,3)){const u=unitById(a.imv);if(u)al.push({u,k:"warn",t:`${a.imv} · parcela ${i+1}/${a.parcelas.length} do acordo`,s:`${brl(p.valor)} · ${p.venc<TODAY?"venceu":"vence"} ${fmtD(p.venc)}`})}}));
+  units.map(u=>({u,r:reajInfo(u)})).filter(x=>x.r&&x.r.d<=in60).forEach(({u,r})=>al.push({u,k:"warn",t:`${u.id} · reajuste ${r.d<TODAY?"atrasado":"chegando"} (${fmtD(r.d)})`,s:r.miss.length?`${r.idx}: faltam índices de ${r.miss.map(mLbl).join(", ")}`:r.neg?`${r.idx} negativo — mantém ${brl(u.alu)}`:`${brl(u.alu)} → ${brl(r.novo)} (${r.idx} ${pctF(r.pct)})`}));
+  units.filter(u=>u.st==="Ocupado"&&u.ven&&u.ven<=in30).forEach(u=>al.push({u,k:"warn",t:`${u.id} · contrato ${u.ven<TODAY?"vencido":"vencendo"}`,s:`${u.ven<TODAY?"Venceu":"Vence"} em ${fmtD(u.ven)} — renovar ou fazer aditivo`}));
+  units.filter(u=>u.st!=="Ocupado").forEach(u=>al.push({u,k:"info",t:`${u.id} · ${u.st}`,s:`Sem inquilino · ${brl(u.alu)} parado por mês`}));
+  coraAlerts(al);notiAlert(al);
+  CADS.forEach(c=>{const u=unitById(c.imv)||{id:c.imv||"—"};al.unshift({u,k:"new",t:`Cadastro recebido · ${cadNome(c)}`,s:`Casa ${c.imv||"—"} · enviado pelo link`,b:`<button class="btn sm" data-a="cadOpen" data-v="${esc(c.id)}">Abrir</button>`})});
+  diario.filter(s=>s.status==="Pendente"&&s.data&&s.data<=addDays(TODAY,-7)).forEach(s=>{const u=unitById(s.imv);if(u)al.push({u,k:"warn",t:`${u.id} · serviço pendente há mais de 7 dias`,s:`${s.tipo}: ${s.desc}`,b:`<button class="btn sm" data-a="svEd" data-v="${esc(s.id)}">Abrir</button>`})});
+  units.filter(u=>u.st==="Ocupado"&&digits(u.tel).length<10).forEach(u=>al.push({u,k:"info",t:`${u.id} · sem telefone`,s:`Complete o cadastro de ${first(u.inq)||"o inquilino"} para cobrar pelo WhatsApp`}));
+  const alN=al.length,alV=alAll?al:al.slice(0,5);$("#alerts").innerHTML=al.length?alV.map(a=>`<div class="alert k-${a.k||"info"}"><div><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div><div class="acts">${a.b||""}${a.u?`<button class="btn sm" data-a="open" data-v="${esc(a.u.id)}">Ver</button>`:""}</div></div>`).join("")+(alN>5?`<button class="btn" style="width:100%" data-a="alMais">${alAll?"Mostrar menos":`Mostrar mais ${alN-5} avisos`}</button>`:""):`<p class="empty">${loaded?"Tudo em dia neste mês.":"Carregando seus imóveis…"}</p>`;
+  homeExtras(al,c,rec,prev);
+}
+
+/* ---------- início: próximo passo, sequência e recompensa ---------- */
+const nomeDono=()=>first((G.locadores&&G.locadores.Eu&&G.locadores.Eu.nome)||"");
+const saud=()=>{const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"};
+function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo&&st.last!==TODAY){st.n=st.last===addDays(TODAY,-1)?(st.n||0)+1:1;st.last=TODAY;lsSet("kn_streak",st)}return st.last===TODAY||st.last===addDays(TODAY,-1)?st.n||0:0}
+function homeExtras(al,c,rec,prev){
+  const urg=al.filter(a=>a.k==="late"||a.k==="new"),isCur=cur.y===now.getFullYear()&&cur.m===now.getMonth();
+  const n=loaded&&isCur?streakUpd(!urg.length):0,nm=nomeDono(),pct=prev?Math.min(100,Math.round(rec/prev*100)):0;
+  $("#hello").innerHTML=`<div><h2>${saud()}${nm?", "+esc(nm):""}</h2><p>${!loaded?"Carregando…":urg.length?`${urg.length} ${urg.length>1?"coisas pedem":"coisa pede"} sua atenção`:"Tudo sob controle por aqui"}</p></div>${n>1?`<span class="streak" title="Dias seguidos sem pendência urgente">🔥 ${n} dias em dia</span>`:""}`;
+  $("#hPct").textContent=prev?pct+"%":"–";$("#hRing").style.setProperty("--p",pct);$("#hero").classList.toggle("full",pct>=100);
+  $("#bInicio").textContent=urg.length?String(urg.length):"";if(loaded&&isCur)setBadge(urg.length);$("#bCob").textContent=c.atrasado?String(c.atrasado):"";
+  const nx=$("#next");if(!loaded){nx.innerHTML="";nx.className="";return}
+  const a=al.find(x=>x.k==="new")||al.find(x=>x.k==="late")||al.find(x=>x.k==="warn");
+  if(a){const m=(a.b||"").match(/data-a="([^"]+)"(?: data-v="([^"]*)")?/),act=m?`${m[1]}|${m[2]||""}`:a.u?`open|${a.u.id}`:"";
+    nx.className="next";nx.innerHTML=`<div><small>Próximo passo</small><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div>${act?`<button class="btn pri" data-a="nextGo" data-v="${esc(act)}">Resolver</button>`:""}`}
+  else{nx.className="next done";nx.innerHTML=`<div><small>Próximo passo</small><b>${pct>=100?"Mês fechado! Todo o aluguel entrou 🎉":"Nada urgente agora"}</b><span>${pct>=100?"Aproveite para conferir o caixa do mês.":`Faltam ${brl(Math.max(prev-rec,0))} para fechar o mês, ainda dentro do prazo.`}</span></div>`}
+}
+function mesPct(){const{y,m}=cur,k=mk(y,m);let prev=0,rec=0;for(const u of units){const s=status(u,y,m);if(s==="vago"||s==="na")continue;prev+=+u.alu||0;if(s==="pago")rec+=rentPaid(u,k)||(+u.alu||0)}return{prev,rec,pct:prev?Math.min(100,Math.round(rec/prev*100)):0}}
+function celebrate(v,u){
+  const p=mesPct();try{navigator.vibrate&&navigator.vibrate([18,40,18])}catch(e){}
+  let y=$("#yay");if(!y){y=document.createElement("div");y.id="yay";y.className="yay";y.setAttribute("role","status");document.body.appendChild(y)}
+  y.innerHTML=`+ ${brl(v)} recebido${u?` · ${esc(u.id)}`:""}<small>${p.pct>=100?"Mês fechado! 100% do aluguel recebido 🎉":`${p.pct}% do mês recebido · faltam ${brl(Math.max(p.prev-p.rec,0))}`}</small>`;
+  y.classList.add("on");clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>y.classList.remove("on"),2600);
+  let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+  if(!rm){const cs=["#FFE600","#F2B705","#FF7A59","#F4F1E6","#FFF27A"],n=p.pct>=100?70:24;for(let i=0;i<n;i++){const d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=cs[i%cs.length];d.style.animationDelay=Math.random()*.35+"s";d.style.animationDuration=(1+Math.random()*.9)+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}}
 }
 
 function renderImoveis(){
@@ -374,7 +536,7 @@ function renderCob(){
   L.sort((a,b)=>(+a.u.dia||10)-(+b.u.dia||10));
   const tot=L.reduce((t,x)=>t+(+x.u.alu||0),0);
   $("#cobList").innerHTML=L.length?`<p class="hint">${L.length} imóveis · ${brl(tot)}</p><div class="list">${L.map(({u,s})=>{const e=s==="atrasado"?encargos(u,y,m):null;const pv=s==="pago"?rentPaid(u,k):0;
-    return`<div class="row"><button class="t" data-a="open" data-v="${esc(u.id)}" style="border:0;background:none;padding:0;text-align:left">${esc(u.id)} · ${esc(u.inq)}</button><span class="v">${brl(e?e.total:(pv||u.alu))}</span><span class="s">dia ${esc(u.dia||"—")} · ${pillU(u,y,m)}${e&&e.multa?` +${brl(e.multa+e.juros)}`:""}</span><span class="acts">${s==="pago"?`<button class="btn sm pri" data-a="reciboM" data-v="${esc(u.id)}">Recibo</button><button class="btn sm" data-a="undo" data-v="${esc(u.id)}">Desfazer</button>`:`<button class="btn sm" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button><button class="btn sm pri" data-a="pagar" data-v="${esc(u.id)}">Pago</button>`}</span></div>`}).join("")}</div>`:`<p class="empty">Nada aqui neste mês.</p>`;
+    return`<div class="row s-${s}"><button class="t" data-a="open" data-v="${esc(u.id)}" style="border:0;background:none;padding:0;text-align:left">${esc(u.id)} · ${esc(u.inq)}</button><span class="v">${brl(e?e.total:(pv||u.alu))}</span><span class="s">dia ${esc(u.dia||"—")} · ${pillU(u,y,m)}${e&&e.multa?` +${brl(e.multa+e.juros)}`:""}</span><span class="acts">${s==="pago"?`<button class="btn sm pri" data-a="reciboM" data-v="${esc(u.id)}">Recibo</button><button class="btn sm" data-a="undo" data-v="${esc(u.id)}">Desfazer</button>`:`<button class="btn sm" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button><button class="btn sm pri" data-a="pagar" data-v="${esc(u.id)}">Pago</button>`}</span></div>`}).join("")}</div>`:`<p class="empty">Nada aqui neste mês.</p>`;
 }
 
 function renderCaixa(){
@@ -402,12 +564,12 @@ function renderMais(){
   const D=G.dados,F=(id,l,v,t)=>`<label>${l}</label><input name="${id}" ${t?`type="${t}"`:""} value="${esc(v??"")}">`;
   $("#fDados").innerHTML=F("empresa","Nome no recibo (empresa)",D.empresa||"CS Locações")+F("nome","Nome do locador",D.nome)+F("cpf","CPF do locador",D.cpf)+F("proc","Procurador (nome curto, vai no recibo)",D.proc)+F("procNome","Procurador — nome completo (vai nos laudos)",D.procNome)+F("tel","Telefone",D.tel,"tel")+F("pix","Chave PIX",D.pix)+F("cnpjEu","Meu CNPJ",D.cnpjEu)+F("cnpjPai","CNPJ do pai",D.cnpjPai)+`<div class="wrap"><button class="btn" type="submit">Salvar</button></div>`;
   $("#fRegras").innerHTML=`<div class="two">${F("multa","Multa por atraso (%)",G.multa,"number")}${F("juros","Juros ao mês (%)",G.juros,"number")}${F("tol","Tolerância sem multa (dias)",G.tol,"number")}${F("leve","Atraso leve a partir de (dias)",G.leve,"number")}${F("medio","Atraso médio a partir de (dias)",G.medio,"number")}${F("grave","Atraso grave a partir de (dias)",G.grave,"number")}</div><div class="wrap"><button class="btn" type="submit">Salvar</button></div>`;
-  $("#tplBox").innerHTML=`<p class="hint">Marcadores: [NOME] [VALOR] [DIA] [MÊS/ANO] [DIAS] [PIX] [TOTAL] [MULTA] [JUROS] [VALOR_ATUAL] [PERC] [VALOR_NOVO] [DATA] [PARCELA] [DATA1] [DATA2] [DATA3]. O que não for preenchido fica entre colchetes para você editar.</p>`+G.tpls.map((t,i)=>`<form class="card" data-tpl="${i}"><label>Nome</label><input name="nome" value="${esc(t.nome)}"><label>Quando usar</label><input name="quando" value="${esc(t.quando)}"><label>Mensagem</label><textarea name="txt" rows="6">${esc(t.txt)}</textarea><div class="wrap"><button class="btn" type="submit">Salvar</button><button class="btn del" type="button" data-a="tplDel" data-v="${i}">Remover</button></div></form>`).join("")+`<div class="wrap"><button class="btn dark" data-a="tplAdd">+ Nova mensagem</button></div>`;
+  $("#tplBox").innerHTML=`<p class="hint">Marcadores: [NOME] [VALOR] [DIA] [MÊS/ANO] [DIAS] [PIX] [PIX_COPIA] [TOTAL] [MULTA] [JUROS] [VALOR_ATUAL] [PERC] [VALOR_NOVO] [DATA] [PARCELA] [DATA1] [DATA2] [DATA3]. O que não for preenchido fica entre colchetes para você editar.</p>`+G.tpls.map((t,i)=>`<form class="card" data-tpl="${i}"><label>Nome</label><input name="nome" value="${esc(t.nome)}"><label>Quando usar</label><input name="quando" value="${esc(t.quando)}"><label>Mensagem</label><textarea name="txt" rows="6">${esc(t.txt)}</textarea><div class="wrap"><button class="btn" type="submit">Salvar</button><button class="btn del" type="button" data-a="tplDel" data-v="${i}">Remover</button></div></form>`).join("")+`<div class="wrap"><button class="btn dark" data-a="tplAdd">+ Nova mensagem</button></div>`;
   const Lz=G.listas,T=(id,l)=>`<label>${l} (separe por vírgula)</label><textarea name="${id}" rows="3">${esc((Lz[id]||[]).join(", "))}</textarea>`;
   $("#fListas").innerHTML=T("cat","Categorias de despesa")+T("itens","Itens de pagamento")+T("formas","Formas de pagamento")+T("motivos","Motivos de saída")+`<div class="wrap"><button class="btn" type="submit">Salvar</button></div>`;
   const fg={};forn.forEach(f=>(fg[f.cat||"Outros"]=fg[f.cat||"Outros"]||[]).push(f));
   $("#fornBox").innerHTML=(forn.length?Object.keys(fg).sort().map(c=>`<div class="grp">${esc(c)}</div><div class="list">${fg[c].map(f=>`<button class="row" data-a="fornEd" data-v="${esc(f.id)}"><span class="t">${esc(f.nome)}</span><span class="v">${f.aval?"★".repeat(+f.aval):""}</span><span class="s">${esc(f.tel||"")}${f.regiao?" · "+esc(f.regiao):""}${f.emerg==="Sim"?" · emergência":""}</span><span></span></button>`).join("")}</div>`).join(""):`<p class="empty">Nenhum fornecedor ainda.</p>`)+`<div class="wrap"><button class="btn dark" data-a="fornEd" data-v="">+ Fornecedor</button></div>`;
-  renderDiario();
+  renderDiario();renderLoc();renderCads();renderAcessos();renderCora();renderNoti();
   const mc=$("#modC"),mf=$("#modF");if(mc&&document.activeElement!==mc&&document.activeElement!==mf){mc.value=(MOD&&MOD.contrato)||"";mf.value=(MOD&&MOD.confissao)||""}
   const last=t=>{const ks=Object.keys((IDX&&IDX[t])||{}).sort();return ks.length?mLbl(ks[ks.length-1]):"nenhum"};
   $("#idxInfo").textContent=`Último mês lançado — IPCA: ${last("ipca")} · IGP-M: ${last("igpm")}. Fonte: Banco Central.`;
@@ -428,10 +590,10 @@ function openUnit(id,keep){
   const AC=acordos.filter(a=>a.imv===u.id&&a.st!=="Quitado");
   const DG=docsG.filter(d=>d.imv===u.id).sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(b.id||"").localeCompare(a.id||""));
   const DI=diSort(diario.filter(s=>s.imv===u.id)).slice(0,8);
-  const docsHtml=`<h3>Documentos</h3><div class="wrap"><button class="btn" data-a="ct" data-v="${esc(u.id)}">Gerar contrato</button><button class="btn" data-a="cf" data-v="${esc(u.id)}">Confissão de dívida</button><button class="btn" data-a="vi" data-v="${esc(u.id)}">Vistoria</button></div>${DG.length?`<div class="list">${DG.map(d=>`<button class="row" data-a="docOpen" data-v="${esc(d.id)}"><span class="t">${esc(d.tipo)}</span><span class="v">${fmtD(d.data)}</span><span class="s">${esc(d.nome)}</span><span></span></button>`).join("")}</div>`:`<p class="hint">Nenhum documento gerado ainda.</p>`}`;
+  const docsHtml=`<h3>Documentos</h3><div class="wrap"><button class="btn" data-a="ct" data-v="${esc(u.id)}">Gerar contrato</button><button class="btn" data-a="cf" data-v="${esc(u.id)}">Confissão de dívida</button><button class="btn" data-a="vi" data-v="${esc(u.id)}">Vistoria</button><button class="btn" data-a="conv" data-v="${esc(u.id)}">Link de cadastro</button></div>${DG.length?`<div class="list">${DG.map(d=>`<button class="row" data-a="docOpen" data-v="${esc(d.id)}"><span class="t">${esc(d.tipo)}</span><span class="v">${fmtD(d.data)}</span><span class="s">${esc(d.nome)}</span><span></span></button>`).join("")}</div>`:`<p class="hint">Nenhum documento gerado ainda.</p>`}`;
   openSheet(`${head(esc(u.id),`${esc(u.tipo)} · ${esc(u.cid)}`)}<div class="hint">${esc(u.end)}</div>
   <div class="hero" style="margin-top:14px"><div style="font-weight:700;font-size:18px">${esc(u.inq||"Sem inquilino")}</div><div class="hint">${esc(u.tel||"sem telefone")} · ${brl(u.alu)} · dia ${esc(u.dia||"—")}${u.rec?` · recebe: ${esc(u.rec)}`:""}</div>${score(u)}
-  <div class="wrap">${u.st==="Ocupado"?`<button class="btn pri" data-a="pagar" data-v="${esc(u.id)}">Registrar pagamento</button><button class="btn" data-a="cobrar" data-v="${esc(u.id)}">Mensagem</button>`:""}${tel?`<a class="btn" href="tel:${digits(u.tel)}">Ligar</a>`:""}<button class="btn" data-a="edit" data-v="${esc(u.id)}">Editar</button><button class="btn" data-a="troca" data-v="${esc(u.id)}">${u.st==="Ocupado"?"Trocar inquilino":"Novo inquilino"}</button></div></div>
+  <div class="wrap">${u.st==="Ocupado"?`<button class="btn pri" data-a="pagar" data-v="${esc(u.id)}">Registrar pagamento</button><button class="btn" data-a="cobrar" data-v="${esc(u.id)}">Mensagem</button><button class="btn" data-a="pix" data-v="${esc(u.id)}">Pix</button>`:""}${tel?`<a class="btn" href="tel:${digits(u.tel)}">Ligar</a>`:""}<button class="btn" data-a="edit" data-v="${esc(u.id)}">Editar</button><button class="btn" data-a="troca" data-v="${esc(u.id)}">${u.st==="Ocupado"?"Trocar inquilino":"Novo inquilino"}</button></div></div>
   ${docsHtml}
   <div class="ph" style="align-items:center"><h3>Pagamentos ${detY}</h3><div class="acts"><button class="btn sm" data-a="yr" data-v="-1" aria-label="Ano anterior">‹</button><button class="btn sm" data-a="yr" data-v="1" aria-label="Próximo ano">›</button></div></div>
   <div class="months">${cells}</div><p class="hint">Toque no mês para trocar: pago → atrasado → não se aplica → automático. Para guardar valor e gerar recibo, use "Registrar pagamento".</p>
@@ -465,7 +627,7 @@ function acordoHtml(AC){
 function reajHtml(u){
   const r=reajInfo(u);if(!r)return u.st==="Ocupado"?`<h3>Reajuste</h3><p class="hint">Preencha o início do contrato ou a data do próximo reajuste (Editar) para o app calcular.</p>`:"";
   const hs=(u.reaj||[]).slice(-3).reverse().map(h=>`<div class="hint">${fmtD(h.em)}: ${brl(h.de)} → ${brl(h.para)} (${esc(h.idx)} ${pctF(h.pct)})</div>`).join("");
-  const body=r.miss.length?`<p class="hint">Data: ${fmtD(r.d)}. Ainda faltam os índices de ${r.miss.map(mLbl).join(", ")}. Dá para lançar em Mais → Índices.</p>`:`<div class="hero" style="padding:14px"><div class="hint">${esc(r.idx)} de ${mLbl(r.de)} a ${mLbl(r.ate)} · data ${fmtD(r.d)}</div><div style="font-size:22px;font-weight:800">${brl(u.alu)} → ${brl(r.novo)}</div><div class="hint">${pctF(r.pct)}${r.neg?" — índice negativo, o valor fica igual":""}</div><div class="wrap"><button class="btn pri" data-a="reaj" data-v="${esc(u.id)}">Aplicar reajuste</button></div></div>`;
+  const body=r.miss.length?`<p class="hint">Data: ${fmtD(r.d)}. ${r.miss.every(q=>q>=addM(TODAY.slice(0,7),-1))?"Os índices dos meses até lá ainda não saíram. O Kitnô busca sozinho no Banco Central quando saírem.":`Ainda faltam os índices de ${r.miss.map(mLbl).join(", ")}. O Kitnô tenta buscar sozinho no Banco Central; se não vier, dá para lançar em Mais → Índices.`}</p>`:`<div class="hero" style="padding:14px"><div class="hint">${esc(r.idx)} de ${mLbl(r.de)} a ${mLbl(r.ate)} · data ${fmtD(r.d)}</div><div style="font-size:22px;font-weight:800">${brl(u.alu)} → ${brl(r.novo)}</div><div class="hint">${pctF(r.pct)}${r.neg?" — índice negativo, o valor fica igual":""}</div><div class="wrap"><button class="btn pri" data-a="reaj" data-v="${esc(u.id)}">Aplicar reajuste</button></div></div>`;
   return`<h3>Reajuste</h3>${body}${hs}`;
 }
 
@@ -497,7 +659,7 @@ function savePag(fm){
   const[ry,rm]=ref.split("-").map(Number);
   for(const x of its){const l={id:uid("L"),data,imv:u.id,desc:`${x.n} — ${MES[rm-1]}/${ry}`,cat:x.n,ref,tipo:"E",valor:x.v,forma,comp};lanc.push(l);saveDoc("lanc",l)}
   if(its.some(x=>x.n==="Aluguel")){u.pg={...(u.pg||{}),[ref]:"P"};saveDoc("imoveis",u)}
-  cache();render();openRecibo(comp);toast("Pagamento registrado");
+  cache();render();openRecibo(comp);celebrate(its.reduce((t,x)=>t+x.v,0),u);
 }
 
 /* ---------- recibo ---------- */
@@ -522,7 +684,7 @@ function drawRecibo(u,items,meta){
   for(const l of items.slice(0,6)){c.fillStyle="#111";c.fillText(l.cat,80,yy);const v=brl(l.valor);c.fillText(v,1000-c.measureText(v).width,yy);c.strokeStyle="#d8d8d4";c.lineWidth=2;c.beginPath();c.moveTo(80,yy+16);c.lineTo(1000,yy+16);c.stroke();yy+=58}
   yy+=10;c.fillStyle="#5d5d58";c.font=`500 28px ${F}`;yy=wrapTx(c,`${u.end}, ${u.cid}/SP`,80,yy,920,40);
   c.fillText(`Pago em ${fmtD(meta.data)}${meta.forma?" via "+meta.forma:""}`,80,yy+4);
-  c.strokeStyle="#111";c.lineWidth=3;c.beginPath();c.moveTo(80,1180);c.lineTo(620,1180);c.stroke();
+  drawSig(c);c.strokeStyle="#111";c.lineWidth=3;c.beginPath();c.moveTo(80,1180);c.lineTo(620,1180);c.stroke();
   c.fillStyle="#111";c.font=`700 34px ${F}`;const EMP=G.dados.empresa||"CS Locações";c.fillText(G.dados.nome||EMP,80,1228);c.fillStyle="#5d5d58";c.font=`400 26px ${F}`;c.fillText(G.dados.proc?`${EMP} · procurador: ${G.dados.proc}`:EMP,80,1268);
   return cv;
 }
@@ -754,7 +916,7 @@ function openContrato(id){
   const u=unitById(id);if(!u)return;const P=fichaDe(u);
   openSheet(`${head("Gerar contrato",esc(u.id))}<form id="fCt" data-id="${esc(u.id)}"><div id="ctFalta"></div>
   <h3>Locatário(s)</h3><div id="pcs" data-rot="Locatário">${P.map((p,i)=>pCard(p,i,"Locatário")).join("")}</div><div class="wrap"><button class="btn sm" type="button" data-a="pcAdd">+ Pessoa</button></div>
-  <h3>Imóvel</h3><label>Endereço</label><input name="end" value="${esc(endCompleto(u))}"><label>Composto por</label><input name="desc" value="${esc(descImovel(u))}" placeholder="2 (dois) cômodos, 1 (um) banheiro">
+  ${locSel((G.locadores||{}).Pai?"Pai":"Eu")}<h3>Imóvel</h3><label>Endereço</label><input name="end" value="${esc(endCompleto(u))}"><label>Composto por</label><input name="desc" value="${esc(descImovel(u))}" placeholder="2 (dois) cômodos, 1 (um) banheiro">
   <div class="two"><div><label>Instalação de energia${u.ener?" ("+esc(u.ener)+")":""}</label><input name="enel" value="${esc(u.enel||"")}"></div><div><label>Sabesp (RGI / PDE)</label><input name="sabesp" value="${esc(sabesp(u))}"></div></div>
   <h3>Valores e prazo</h3><div class="two"><div><label>Aluguel (R$)</label><input name="alu" type="number" step="0.01" inputmode="decimal" value="${esc(u.alu||"")}"></div><div><label>Dia do vencimento</label><input name="dia" type="number" value="${esc(u.dia||"10")}"></div><div><label>Início (entrega das chaves)</label><input name="ini" type="date" value="${esc(u.ven&&u.ven<TODAY?u.ven:(u.ini||TODAY))}"></div><div><label>Prazo (meses)</label><input name="prazo" type="number" value="${esc(u.prazo||12)}"></div><div><label>Caução (R$, 0 = sem)</label><input name="cau" type="number" step="0.01" inputmode="decimal" value="${+u.cau||""}"></div><div><label>Caução em quantas vezes</label><input name="parc" type="number" min="1" value="1"></div><div><label>Taxa mínima Sabesp (R$)</label><input name="taxa" type="number" step="0.01" inputmode="decimal" placeholder="opcional"></div><div><label>Data da assinatura</label><input name="ass" type="date" value="${TODAY}"></div></div>
   <label>Chaves entregues</label><input name="chaves" value="2 (duas) chaves: 1 (uma) chave do portão e 1 (uma) chave da porta do imóvel"><label>Cidade (foro e assinatura)</label><input name="cid" value="${esc(u.cid||"São Paulo")}">
@@ -777,6 +939,7 @@ function genContrato(fm){
   const vals={ENDERECO_IMOVEL:d.end,DESCRICAO_IMOVEL:d.desc,ENEL:d.enel,SABESP:d.sabesp,TAXA_SABESP_OPC:taxa?rExt(taxa):"",PRAZO:`${pr} (${nExt(pr)}) meses`,INICIO_EXTENSO:dExt(ini),FIM_EXTENSO:dExt(addMo(ini,pr)),INICIO:fmtD(ini),ALUGUEL:rExt(alu),DIA_VENCIMENTO:String(+d.dia||10),
     TOLERANCIA:`${tol} (${nExt(tol)}) dia${tol===1?"":"s"} corrido${tol===1?"":"s"}`,CHAVES:d.chaves,TEL_LOCATARIO:locs.map(p=>p.tel).filter(Boolean).join(" / "),CIDADE_FORO:d.cid,CIDADE_ASSINATURA:d.cid,DATA_ASSINATURA_EXTENSO:dExt(d.ass||TODAY)};
   const blocks={BLOCO_LOCATARIOS:blocoPessoas(locs,"LOCATÁRIO(A)"),BLOCO_ASSINATURAS:blocoAss(locs,"Locatário(a)"),CAUCAO_OPC:[cauTxt]};
+  const LV=locVals(d.loc||"Pai","Locador");Object.assign(vals,LV.vals);Object.assign(blocks,LV.blocks);
   const md=fillModelo(MOD.contrato,vals,blocks,[...(taxa?[]:["TAXA_SABESP_OPC"]),...(cauTxt?[]:["CAUCAO_OPC"])]);
   if(d.upd){const old=u.ficha||[];u.ficha=locs.map(p=>({...(old.find(f=>norm(f.nome)===norm(p.nome))||{}),...p}));Object.assign(u,{alu,dia:String(+d.dia||10),ini,prazo:String(pr),ven:addMo(ini,pr),cau});if(cau&&!u.gar)u.gar="Caução";if(d.enel)u.enel=d.enel;if(!u.inq)u.inq=locs.map(p=>p.nome).join(" / ");if(!u.desde)u.desde=ini.slice(0,7);saveDoc("imoveis",u)}
   const doc=saveGen(u.id,"Contrato de locação",`Contrato — ${u.id} — ${locs[0].nome} — ${fmtD(d.ass||TODAY)}`,md);cache();render();openDoc(doc.id);toast("Contrato gerado");
@@ -788,7 +951,7 @@ function openConf(id){
   const D=DV.map(x=>{const[y,m]=x.k.split("-").map(Number);return{desc:`Aluguel ${MES[m-1]}/${y}`,venc:isoL(vencD(u,y,m-1)),valor:+u.alu||0}});
   openSheet(`${head("Confissão de dívida",esc(u.id)+" · "+esc(first(u.inq)))}<form id="fCf" data-id="${esc(u.id)}" data-meses="${esc(DV.map(x=>x.k).join(","))}">
   <h3>Devedor(es)</h3><div id="pcs" data-rot="Devedor">${fichaDe(u).map((p,i)=>pCard(p,i,"Devedor")).join("")}</div><div class="wrap"><button class="btn sm" type="button" data-a="pcAdd">+ Pessoa</button></div>
-  <h3>Débitos</h3><p class="hint">Valor original de cada débito e o vencimento. Multa e juros são calculados até a data da assinatura.</p><div id="dbs">${(D.length?D:[{desc:"Aluguel",venc:"",valor:""}]).map(dbRow).join("")}</div><div class="wrap"><button class="btn sm" type="button" data-a="dbAdd">+ Débito (água, reparo…)</button></div>
+  ${locSel((G.locadores||{}).Pai?"Pai":"Eu")}<h3>Débitos</h3><p class="hint">Valor original de cada débito e o vencimento. Multa e juros são calculados até a data da assinatura.</p><div id="dbs">${(D.length?D:[{desc:"Aluguel",venc:"",valor:""}]).map(dbRow).join("")}</div><div class="wrap"><button class="btn sm" type="button" data-a="dbAdd">+ Débito (água, reparo…)</button></div>
   ${ck("enc",`Somar multa de ${G.multa}% e juros de ${G.juros}% ao mês (após ${+G.tol||0} dias)`,true)}
   <h3>Acordo</h3><div class="two"><div><label>Desconto (R$)</label><input name="desc" type="number" step="0.01" inputmode="decimal"></div><div><label>Entrada (R$)</label><input name="ent" type="number" step="0.01" inputmode="decimal"></div><div><label>Data da entrada</label><input name="dent" type="date" value="${TODAY}"></div><div><label>Nº de parcelas</label><input name="n" type="number" min="0" max="36" value="3"></div><div><label>1ª parcela em</label><input name="p1" type="date" value="${addMo(TODAY,1)}"></div><div><label>Data da assinatura</label><input name="ass" type="date" value="${TODAY}"></div></div>
   <label>Data do contrato de locação</label><input name="dct" type="date" value="${esc(u.ini||"")}">
@@ -822,6 +985,7 @@ function genConf(fm){
     DESCONTO_OPC:[s.desc>0?`**Parágrafo primeiro – Desconto condicional.** O desconto de **${rExt(s.desc)}** é concedido **exclusivamente sob a condição de pagamento pontual de todas as parcelas**. Ocorrendo o vencimento antecipado previsto na Cláusula 4ª, o desconto será automaticamente cancelado e o saldo devedor será recalculado sobre o valor total confessado de ${brl(s.total)}, abatidos apenas os valores efetivamente pagos.`:""]};
   const W="______________________",vals={ENDERECO_IMOVEL:endCompleto(u),DATA_CONTRATO:d.dct?fmtD(d.dct):"____/____/______",VALOR_TOTAL:rExt(s.total),DATA_CALCULO:fmtD(s.calc),VALOR_ACORDO:rExt(s.acordo),PIX:G.dados.pix,TOLERANCIA:`${tol} (${nExt(tol)}) dia${tol===1?"":"s"}`,
     CIDADE_FORO:u.cid||"São Paulo",CIDADE_ASSINATURA:u.cid||"São Paulo",DATA_ASSINATURA_EXTENSO:dExt(s.calc),TESTEMUNHA1_NOME:d.t1n||W,TESTEMUNHA1_CPF:d.t1c||W,TESTEMUNHA2_NOME:d.t2n||W,TESTEMUNHA2_CPF:d.t2c||W};
+  const LV=locVals(d.loc||"Pai","Credor");Object.assign(vals,LV.vals,{PIX:((G.locadores||{})[d.loc||"Pai"]||{}).pixChave||G.dados.pix});Object.assign(blocks,LV.blocks);
   const md=fillModelo(MOD.confissao,vals,blocks,s.desc>0?[]:["DESCONTO_OPC"]);
   if(d.mkAc){const meses=(fm.dataset.meses||"").split(",").filter(Boolean);const parcelas=[...(s.ent>0?[{venc:d.dent||TODAY,valor:s.ent,pago:null}]:[]),...s.P.map(p=>({venc:p.venc,valor:p.valor,pago:null}))];
     const a={id:uid("A"),imv:u.id,inq:u.inq,data:s.calc,total:s.acordo,parcelas,meses,obs:"Confissão de dívida de "+fmtD(s.calc),st:"Ativo"};acordos.push(a);saveDoc("acordos",a);
@@ -936,12 +1100,269 @@ async function ocrFicha(inp){
 }
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
+/* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
+const APPV="2026-12-01e";
+async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
+let RO=null;
+const roMsg=()=>toast("Seu acesso é só para consulta");
+const RO_OK=new Set(["nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
+async function loadRO(){RO=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec").eq("membro",user.id).limit(1);if(data&&data[0])RO=data[0]}catch(e){}document.body.classList.toggle("ro",!!RO);if(RO)setSync(`Consulta · casas do ${RO.rec==="Pai"?"Pai":"dono"}`)}
+/* índices */
+const IDX_FN=()=>SB_URL+"/functions/v1/indices";
+async function autoIdx(force){
+  if(RO||!user)return;const last=+lsRaw("kn_idx_t")||0;if(!force&&Date.now()-last<12*36e5)return;
+  try{const j=await (await fetch(IDX_FN())).json();let ch=0;const N={ipca:{...(IDX.ipca||{})},igpm:{...(IDX.igpm||{})},inpc:{...(IDX.inpc||{})}};
+    for(const k of["ipca","igpm","inpc"])for(const[m,v]of Object.entries(j[k]||{}))if(typeof v==="number"&&N[k][m]!==v){N[k][m]=v;ch++}
+    try{localStorage.setItem("kn_idx_t",String(Date.now()))}catch(e){}
+    if(ch){IDX=N;lsSet("csl_idx",IDX);enq("config/indices",()=>push("config","indices","set",IDX));render()}
+    if(force)toast(ch?`${ch} índice(s) atualizado(s) pelo Banco Central`:"Os índices já estavam em dia")}
+  catch(e){if(force)toast("Não consegui buscar os índices agora")}
+}
+/* Pix copia e cola (BR Code) */
+const crc16=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,"0")};
+const emv=(id,v)=>id+String(v.length).padStart(2,"0")+v;
+const asc=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").toUpperCase().trim();
+const cpfOk=d=>{d=digits(d);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10)%11%10!==+d[n])return false}return true};
+function pixKey(k){k=String(k||"").trim();const d=digits(k);if(/@/.test(k))return k.toLowerCase();if(/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(k))return k.toLowerCase();if(/^\+/.test(k))return"+"+d;if(d.length===14)return d;if(d.length===11&&cpfOk(d))return d;if(d.length===10||d.length===11)return"+55"+d;return k}
+function brcode(key,nome,cidade,valor,txid){
+  if(!String(key||"").trim())return"";const tx=asc(txid).replace(/[^A-Z0-9]/g,"").slice(0,25)||"***";
+  let p=emv("00","01")+emv("26",emv("00","br.gov.bcb.pix")+emv("01",pixKey(key)))+emv("52","0000")+emv("53","986")+(+valor>0?emv("54",(+valor).toFixed(2)):"")+emv("58","BR")+emv("59",asc(nome).slice(0,25)||"RECEBEDOR")+emv("60",asc(cidade).slice(0,15)||"SAO PAULO")+emv("62",emv("05",tx))+"6304";
+  return p+crc16(p);
+}
+const locOf=u=>{const L=G.locadores||{};return L[u&&u.rec==="Pai"&&L.Pai?"Pai":"Eu"]||L.Eu||L.Pai||{}};
+const pixChave=u=>locOf(u).pixChave||(u.rec==="Pai"?"":G.dados.pix)||"";
+const pixDe=(u,valor,ref)=>!pixChave(u)?"":brcode(pixChave(u),locOf(u).pixNome||G.dados.nome||G.dados.empresa,locOf(u).pixCidade||u.cid||"SAO PAULO",valor,`${u.id}${String(ref||"").replace(/\D/g,"")}`);
+const QRL=["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js","sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"];
+let PX=null;
+function openPix(id){
+  const u=unitById(id);if(!u)return;const{y,m}=cur,e=encargos(u,y,m),s=status(u,y,m);const v=s==="atrasado"&&e.total?e.total:(+u.alu||0);
+  PX={u,ref:mk(y,m)};
+  openSheet(`${head("Pix",esc(u.id)+" · "+esc(first(u.inq)))}<form id="fPix"><label>Valor (R$)</label><input name="v" type="number" step="0.01" inputmode="decimal" value="${(+v||0).toFixed(2)}"><p class="hint">${pixChave(u)?`Cai na chave ${esc(pixChave(u))}${locOf(u).pixNome?" · "+esc(locOf(u).pixNome):""}.`:`<b style="color:var(--late)">Cadastre a chave Pix em Mais → Locadores.</b>`}</p></form>
+  <div class="qrbox" id="pxQr"></div><textarea id="pxTxt" readonly rows="4" style="font-size:12px"></textarea>
+  <div class="wrap"><button class="btn pri" data-a="pixCopy">Copiar código</button>${digits(u.tel).length>=10?`<button class="btn" data-a="pixWa" data-v="${esc(u.id)}">Mandar no WhatsApp</button>`:""}<button class="btn" data-a="open" data-v="${esc(u.id)}">Voltar</button></div>`,"pix",id);
+  pixUpd();
+}
+async function pixUpd(){
+  if(!PX||!$("#pxTxt"))return;const v=+($("#fPix [name=v]").value)||0,code=pixDe(PX.u,v,PX.ref);$("#pxTxt").value=code;const box=$("#pxQr");if(!code){box.textContent="";return}
+  try{if(!window.qrcode)await loadJs(QRL);const q=window.qrcode(0,"M");q.addData(code);q.make();box.innerHTML=q.createSvgTag({cellSize:5,margin:3,scalable:true})}catch(e){box.textContent="(QR indisponível sem internet — use o código abaixo)"}
+}
+/* locadores (você e seu pai) */
+const LOCF=[["nome","Nome completo"],["trat","Tratamento (Sr. / Sra.)"],["cpf","CPF"],["rg","RG"],["civil","Estado civil"],["prof","Profissão"],["end","Endereço (rua, nº, bairro, cidade/UF)"],["tel","Telefone"],["email","E-mail"],
+  ["procNome","Procurador — nome completo (deixe vazio se não tiver)"],["procTrat","Procurador — Sr. / Sra."],["procCpf","Procurador — CPF"],["procRg","Procurador — RG"],["procTel","Procurador — telefone"],["procEmail","Procurador — e-mail"],["procCivil","Procurador — estado civil"],["procProf","Procurador — profissão"],["procEnd","Procurador — endereço (ex.: no mesmo endereço)"],
+  ["pixTxt","Como o Pix aparece no contrato (ex.: o CNPJ **00.000.000/0001-00** (Nome – Banco))"],["pixChave","Chave Pix para cobrança (CPF, CNPJ, e-mail, telefone ou aleatória)"],["pixNome","Nome do titular da conta Pix"],["pixCidade","Cidade do titular"]];
+function renderLoc(){const b=$("#locBox");if(!b)return;const L=G.locadores||{};
+  b.innerHTML=sigBox()+`<p class="hint">Esses dados vão no contrato, na confissão de dívida e no Pix. Cada imóvel usa o locador do campo "Quem recebe" (Eu ou Pai) para o Pix; no contrato você escolhe na hora.</p>`+["Pai","Eu"].map(k=>`<form class="card" data-loc="${k}"><b>${k==="Pai"?"Pai":"Eu"}</b>${LOCF.map(([f,l])=>`<label>${l}</label><input name="${f}" value="${esc((L[k]||{})[f]||"")}">`).join("")}<div class="wrap"><button class="btn" type="submit">Salvar</button></div></form>`).join("")}
+function saveLoc(fm){const k=fm.dataset.loc,d=Object.fromEntries(new FormData(fm).entries());Object.keys(d).forEach(x=>{d[x]=String(d[x]).trim();if(!d[x])delete d[x]});G.locadores={...(G.locadores||{}),[k]:d};saveG();toast("Locador salvo")}
+const locSel=(sel)=>{const L=G.locadores||{},ks=Object.keys(L).filter(k=>L[k]&&L[k].nome);return ks.length?`<label>Locador</label><select name="loc">${ks.map(k=>`<option value="${k}"${k===sel?" selected":""}>${k} — ${esc(L[k].nome)}${L[k].procNome?" (procurador: "+esc(first(L[k].procNome))+")":""}</option>`).join("")}</select>`:`<p class="hint" style="color:var(--late)">Cadastre o locador em Mais → Locadores para os dados dele saírem no documento.</p>`};
+function locVals(k,papel){
+  const L=(G.locadores||{})[k]||{},W="________________",t=L.trat||"Sr.",pt=L.procTrat||"Sr.",p=L.procNome;
+  const bloco=`${t} **${L.nome||W}**, CPF nº ${L.cpf||W}${L.rg?", RG: "+L.rg:""}, ${L.civil||W}, ${L.prof||W}, residente à ${L.end||W}`+(p?`, neste ato representado por seu procurador ${pt} **${p}**, CPF nº ${L.procCpf||W}${L.procRg?", RG: "+L.procRg:""}${L.procTel?", telefone "+L.procTel:""}${L.procEmail?", e-mail "+L.procEmail:""}${L.procCivil?", "+L.procCivil:""}${L.procProf?", "+L.procProf:""}${L.procEnd?", residente "+L.procEnd:""}.`:`${L.tel?", telefone "+L.tel:""}${L.email?", e-mail "+L.email:""}.`);
+  return{vals:{LOCADOR_AUTORIZACAO:`, ${t} ${L.nome||W}, CPF nº ${L.cpf||W}`+(p?`, bem como seu procurador ${pt} ${p}, CPF nº ${L.procCpf||W},`:","),PIX_ALUGUEL:L.pixTxt||(L.pixChave?"a chave Pix "+L.pixChave:W),TEL_LOCADOR:L.procTel||L.tel||W,NOME_LOCADOR:L.nome||W},
+    blocks:{BLOCO_LOCADOR:[bloco],BLOCO_ASSINATURA_LOCADOR:[`> ______________________________________________\n> **${L.nome||""}**\n> ${papel}`,...(p?[`> ______________________________________________\n> **${p}**\n> Procurador do ${papel}`]:[])]}};
+}
+/* link de cadastro do inquilino */
+let CADS=[];
+const tok=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",b=new Uint8Array(32);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join("")};
+async function novoConvite(id){
+  if(RO){roMsg();return}const u=unitById(id);if(!u||!sb||!user){toast("Precisa de internet para criar o link");return}
+  const t=tok();const{error}=await sb.from("convites").insert({token:t,imv:u.id,titulo:`${u.id} · ${base(u)}`});if(error){toast("Não consegui criar o link. Confira a internet.");return}
+  const link=`${location.origin}/cadastro.html#${t}`,msg=`Olá! Para fazer o seu cadastro e o contrato da casa ${u.id}, preencha este formulário (leva uns 5 minutos) e mande a foto do seu documento:\n${link}\n\nO link vale por 30 dias e só pode ser enviado uma vez.`;
+  openSheet(`${head("Link de cadastro",esc(u.id))}<p>Mande este link para o novo inquilino. Ele preenche os dados, manda a foto do documento, e o cadastro aparece aqui no Kitnô para você conferir e passar para a ficha.</p><textarea readonly rows="3" id="cvLink" style="font-size:13px">${esc(link)}</textarea>
+  <div class="wrap"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button class="btn" data-a="copyEl" data-v="cvLink">Copiar link</button><button class="btn" data-a="open" data-v="${esc(u.id)}">Voltar</button></div><p class="hint">Cada link serve para um cadastro e vence em 30 dias.</p>`,"cv",id);
+}
+async function loadCads(){if(RO||!sb||!user){CADS=[];return}try{const{data}=await sb.from("cadastros").select("id,imv,data,fotos,status,criado").eq("status","novo").order("criado",{ascending:false}).limit(50);CADS=data||[]}catch(e){}}
+const cadNome=c=>((c.data&&c.data.pessoas)||[]).map(p=>p.nome).filter(Boolean).join(" / ")||"Sem nome";
+function renderCads(){const b=$("#cadBox");if(!b)return;$("#cadN").textContent=CADS.length?` (${CADS.length})`:"";b.innerHTML=CADS.length?`<div class="list">${CADS.map(c=>`<button class="row" data-a="cadOpen" data-v="${esc(c.id)}"><span class="t">${esc(cadNome(c))}</span><span class="v">${esc(c.imv||"")}</span><span class="s">Recebido em ${fmtD(String(c.criado).slice(0,10))}</span><span></span></button>`).join("")}</div>`:`<p class="hint">Nenhum cadastro novo. Para pedir um, abra o imóvel e toque em "Link de cadastro".</p>`}
+const drow=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:"";
+const PFL=[["nome","Nome"],["cpf","CPF"],["rg","RG"],["org","Órgão"],["nasc","Nascimento"],["nac","Nacionalidade"],["civil","Estado civil"],["prof","Profissão"],["tel","Celular"],["email","E-mail"],["end","Endereço atual"]];
+async function openCad(id){
+  const c=CADS.find(x=>x.id===id);if(!c)return;const d=c.data||{},P=d.pessoas||[];
+  openSheet(`${head("Cadastro recebido",fmtD(String(c.criado).slice(0,10)))}${P.map((p,i)=>`<h3>${i?"Co-locatário(a)":"Locatário(a)"}</h3><dl>${PFL.map(([k,l])=>drow(l,k==="nasc"?fmtD(p[k]):p[k])).join("")}</dl>${p.cpf&&!cpfOk(p.cpf)?`<p class="hint" style="color:var(--late)">CPF não confere. Confira no documento.</p>`:""}`).join("")}
+  <h3>Mudança</h3><dl>${drow("Entrada",fmtD(d.entrada))}${drow("Pessoas na casa",d.pessoasCasa)}${drow("Observações",d.obs)}</dl>
+  <h3>Fotos do documento</h3><div class="thumbs" id="cadF"></div>
+  <form id="fCad" data-id="${esc(c.id)}"><label>Imóvel</label><select name="imv">${units.map(u=>`<option value="${esc(u.id)}"${u.id===c.imv?" selected":""}>${esc(u.id)} · ${esc(first(u.inq)||u.st)}</option>`).join("")}</select>
+  <label>Na ficha do imóvel</label><select name="modo"><option value="sub">Trocar a ficha por estes dados (inquilino novo)</option><option value="add">Juntar com quem já está na ficha</option></select>
+  <p class="hint">Se a casa ainda tem o inquilino antigo, use antes "Trocar inquilino" para guardar o histórico.</p>
+  <div class="wrap"><button class="btn pri" type="submit" name="ir" value="ct">Salvar e gerar contrato</button><button class="btn" type="submit" name="ir" value="">Só salvar na ficha</button><button class="btn del" type="button" data-a="cadArq" data-v="${esc(c.id)}">Arquivar</button></div></form>`,"cad",id);
+  const urls=c.fotos&&c.fotos.length?await (async()=>{try{const{data}=await sb.storage.from("cadastros").createSignedUrls(c.fotos,3600);return(data||[]).map(x=>x.signedUrl)}catch(e){return[]}})():[];
+  const box=$("#cadF");if(box){box.textContent="";if(!urls.length)box.textContent="Sem fotos.";urls.filter(Boolean).forEach(u=>{const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";const im=document.createElement("img");im.src=u;im.alt="Documento";a.appendChild(im);box.appendChild(a)})}
+}
+async function saveCad(fm,ir){
+  const c=CADS.find(x=>x.id===fm.dataset.id);if(!c)return;const d=Object.fromEntries(new FormData(fm).entries()),u=unitById(d.imv);if(!u){toast("Escolha o imóvel");return}
+  const P=((c.data&&c.data.pessoas)||[]).filter(p=>p.nome).map(p=>({...p,obs:`Cadastro pelo link em ${fmtD(String(c.criado).slice(0,10))}`,docs:(c.fotos||[]).filter(f=>f.includes("/p"+(((c.data.pessoas||[]).indexOf(p))+1)))}));
+  if(d.modo==="add"){const old=u.ficha||[];u.ficha=[...old.filter(o=>!P.some(p=>norm(p.nome)===norm(o.nome))),...P]}else{u.ficha=P;u.inq=P.map(p=>p.nome).join(" / ");if(P[0]&&P[0].tel)u.tel=P[0].tel;if(c.data.entrada)u.ent=c.data.entrada}
+  if(!u.inq&&P.length)u.inq=P.map(p=>p.nome).join(" / ");saveDoc("imoveis",u);cache();
+  try{await sb.from("cadastros").update({status:"salvo",imv:u.id}).eq("id",c.id)}catch(e){}CADS=CADS.filter(x=>x.id!==c.id);render();renderCads();toast("Cadastro salvo na ficha");
+  if(ir==="ct")openContrato(u.id);else openUnit(u.id);
+}
+async function cadArq(id){try{await sb.from("cadastros").update({status:"arquivado"}).eq("id",id)}catch(e){}CADS=CADS.filter(x=>x.id!==id);renderCads();render();closeSheet();toast("Cadastro arquivado")}
+/* acessos (quem pode consultar) */
+async function renderAcessos(){const b=$("#acBox");if(!b||!sb||!user||RO)return;let L=[];try{const{data}=await sb.from("membros").select("membro,email,rec").eq("owner",user.id);L=data||[]}catch(e){}
+  b.innerHTML=`<p class="hint">A pessoa cria a conta dela no Kitnô (Criar conta, com o e-mail dela). Depois você coloca o e-mail aqui. Ela vê só as casas do grupo escolhido, sem poder mudar nada.</p>${L.length?`<div class="list">${L.map(m=>`<div class="row"><span class="t">${esc(m.email||"")}</span><span class="v">casas do ${esc(m.rec)}</span><span class="s"><button class="btn sm del" data-a="acDel" data-v="${esc(m.membro)}">Tirar acesso</button></span><span></span></div>`).join("")}</div>`:""}
+  <form id="fAcesso"><div class="two"><div><label>E-mail da pessoa</label><input name="email" type="email" autocomplete="off" required></div><div><label>Pode ver as casas de</label><select name="rec"><option>Pai</option><option>Eu</option></select></div></div><div class="wrap"><button class="btn" type="submit">Dar acesso</button></div></form>`}
+async function saveAcesso(fm){const d=Object.fromEntries(new FormData(fm).entries());try{const{data,error}=await sb.rpc("vincular_membro",{e:d.email,r:d.rec});if(error)throw error;toast(data&&data.ok?"Acesso liberado":(data&&data.erro)||"Não deu certo");renderAcessos()}catch(e){toast("Não consegui liberar agora. Confira a internet.")}}
+async function acDel(m){try{await sb.from("membros").delete().eq("owner",user.id).eq("membro",m);toast("Acesso retirado")}catch(e){toast("Não consegui retirar agora")}renderAcessos()}
+
+function tplMig(){if(G.pixV||RO)return;G.tpls=G.tpls.map(t=>/\[PIX\]/.test(t.txt)&&!/PIX_COPIA/.test(t.txt)&&/lembrete|cobran|multa/i.test(t.nome+" "+t.quando)?{...t,txt:t.txt+"\n\nPix copia e cola (já com o valor):\n[PIX_COPIA]"}:t);G.pixV=1;saveG()}
+setTimeout(checkUpd,5000);setInterval(checkUpd,30*60e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpd()});
 /* ---------- persistência ---------- */
 function cache(){lsSet("csl_units",units);lsSet("csl_lanc",lanc);lsSet("csl_hist",hist);lsSet("csl_acordos",acordos);lsSet("csl_forn",forn);lsSet("csl_lixo",lixo);lsSet("csl_g",G);lsSet("csl_idx",IDX);lsSet("csl_docs",docsG);lsSet("csl_vist",vist);lsSet("csl_diario",diario);lsSet("csl_mod",MOD)}
 const queue={};
-function enq(path,fn){queue[path]=(queue[path]||Promise.resolve()).then(fn)}
+function enq(path,fn){if(RO)return;queue[path]=(queue[path]||Promise.resolve()).then(fn)}
 const SB_URL="https://mcxwnmgcebqzqvhxywbx.supabase.co",SB_KEY="sb_publishable_WLaDr2155nTegCujYIEwpg_aKyaglH6";
 let sb=null,user=null;
+/* ---------- banco Cora: baixa automática do Pix ---------- */
+let CORA_ST=null,CORA_MOV=[];
+const CORA_FN=()=>SB_URL+"/functions/v1/cora";
+const spDia=iso=>{try{return new Date(iso).toLocaleDateString("sv-SE",{timeZone:"America/Sao_Paulo"})}catch(e){return String(iso||"").slice(0,10)}};
+const spHora=iso=>{try{return new Date(iso).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
+async function coraCall(b){
+  const{data}=await sb.auth.getSession();const t=data&&data.session&&data.session.access_token;if(!t)return{ok:false,erro:"Faça login de novo."};
+  try{const r=await fetch(CORA_FN(),{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+t},body:JSON.stringify(b)});return await r.json()}catch(e){return{ok:false,erro:"Sem conexão com o servidor."}}
+}
+async function loadCora(){
+  if(RO||!sb||!user){CORA_ST=null;CORA_MOV=[];return}
+  try{const[a,b]=await Promise.all([sb.from("cora_estado").select("conectado,empresa,documento,ultimo,erro,desde").maybeSingle(),
+    sb.from("cora_mov").select("id,valor,quando,nome,doc,status,imv,ref,comp,motivo,visto,data").or("status.eq.conferir,and(status.eq.auto,visto.eq.false)").order("quando",{ascending:false}).limit(100)]);
+    CORA_ST=a.data||null;CORA_MOV=b.data||[]}catch(e){}
+  // garante o "pago" no mês de cada baixa feita pelo Cora (se algum aparelho sobrescreveu)
+  let ch=0;for(const l of lanc){if(!l.cora||l.cat!=="Aluguel"||!l.ref)continue;const u=unitById(l.imv);if(u&&(u.pg||{})[l.ref]!=="P"){u.pg={...(u.pg||{}),[l.ref]:"P"};saveDoc("imoveis",u);ch++}}
+  if(ch)cache();
+}
+const coraCf=()=>CORA_MOV.filter(m=>m.status==="conferir"),coraAu=()=>CORA_MOV.filter(m=>m.status==="auto"&&!m.visto);
+function coraAlerts(al){
+  const cf=coraCf(),au=coraAu();
+  if(au.length)al.unshift({u:null,k:"ok",t:`${au.length} ${au.length>1?"aluguéis confirmados":"aluguel confirmado"} pelo Cora`,s:au.slice(0,4).map(m=>`${m.imv} · ${brl(m.valor)}`).join(" · "),b:`<button class="btn sm pri" data-a="coraList">Ver</button>`});
+  if(cf.length)al.unshift({u:null,k:"new",t:`${cf.length} Pix para conferir`,s:"Chegaram no Cora e o Kitnô não teve certeza de qual casa é",b:`<button class="btn sm pri" data-a="coraList">Conferir</button>`});
+}
+const docMask=d=>{const x=String(d||"").replace(/[^0-9*]/g,"");return x.length===11?`${x.slice(0,3)}.${x.slice(3,6)}.${x.slice(6,9)}-${x.slice(9)}`:x.length===14?`${x.slice(0,2)}.${x.slice(2,5)}.${x.slice(5,8)}/${x.slice(8,12)}-${x.slice(12)}`:d||""};
+function coraCard(m){
+  const sug=(m.data&&m.data.sug)||{},oc=units.filter(u=>u.st==="Ocupado").sort((a,b)=>a.id.localeCompare(b.id));
+  const its=(G.listas&&G.listas.itens)||["Aluguel"];
+  return`<form class="card" data-cora="${esc(m.id)}"><div class="row2"><b>${esc(m.nome||"Pagador sem nome")}</b> <span style="float:right;font-weight:800">${brl(m.valor)}</span></div>
+  <p class="hint">${esc(spHora(m.quando))}${m.doc?" · "+esc(docMask(m.doc)):""}${m.motivo?"<br>"+esc(m.motivo):""}</p>
+  <div class="two"><div><label>Casa</label><select name="imv"><option value="">Escolha…</option>${oc.map(u=>`<option value="${esc(u.id)}"${u.id===sug.imv?" selected":""}>${esc(u.id)} · ${esc(first(u.inq))} · ${brl(u.alu)}</option>`).join("")}</select></div>
+  <div><label>Mês de referência</label><input name="ref" type="month" value="${esc(sug.ref||mk(cur.y,cur.m))}"></div></div>
+  <label>É pagamento de</label><select name="item">${its.map(i=>`<option${i==="Aluguel"?" selected":""}>${esc(i)}</option>`).join("")}</select>
+  <label class="ck" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="aprender" checked style="width:auto;min-height:0"> Lembrar este pagador para esta casa</label>
+  <div class="wrap"><button class="btn pri" type="submit">Dar baixa</button><button class="btn" type="button" data-a="coraIgn" data-v="${esc(m.id)}">Não é aluguel</button></div></form>`;
+}
+function openCora(){
+  const cf=coraCf(),au=coraAu();
+  openSheet(`${head("Pix recebidos no Cora",CORA_ST&&CORA_ST.ultimo?"extrato lido "+esc(spHora(CORA_ST.ultimo)):"")}
+  ${cf.length?`<h3>Para conferir (${cf.length})</h3>${cf.map(coraCard).join("")}`:""}
+  ${au.length?`<h3>Baixa automática</h3><div class="list">${au.map(m=>`<div class="row"><span class="t">${esc(m.imv)} · ${esc(m.nome)}</span><span class="v">${brl(m.valor)}</span><span class="s">${esc(m.ref?mLbl(m.ref):"")} · ${esc(spHora(m.quando))}${m.motivo?" · "+esc(m.motivo):""}</span><span>${m.comp?`<button class="btn sm" data-a="coraRec" data-v="${esc(m.comp)}">Recibo</button>`:""}</span></div>`).join("")}</div>`:""}
+  ${!cf.length&&!au.length?`<p class="empty">Nada novo do Cora.</p>`:""}
+  <div class="wrap"><button class="btn" data-a="coraSync">Ler extrato agora</button></div>`,"cora");
+  const ids=au.map(m=>m.id);if(ids.length)sb.from("cora_mov").update({visto:true}).in("id",ids).then(()=>{au.forEach(m=>m.visto=true)});
+}
+async function coraOk(fm){
+  const m=CORA_MOV.find(x=>x.id===fm.dataset.cora);if(!m)return;const d=Object.fromEntries(new FormData(fm).entries());
+  const u=unitById(d.imv);if(!u){toast("Escolha a casa");return}const ref=d.ref||mk(cur.y,cur.m),item=d.item||"Aluguel",v=+m.valor||0,alu=+u.alu||0;
+  let its=[{n:item,v}];if(item==="Aluguel"&&alu&&v>alu+0.009)its=[{n:"Aluguel",v:alu},{n:"Multa/juros",v:Math.round((v-alu)*100)/100}];
+  const data=spDia(m.quando),[ry,rm]=ref.split("-").map(Number),t=new Date(m.quando);
+  const comp=`CS-${ref.replace("-","")}-${u.id}-${String(t.getDate()).padStart(2,"0")}${String(t.getHours()).padStart(2,"0")}${String(t.getMinutes()).padStart(2,"0")}`;
+  for(const x of its){const l={id:uid("L"),data,imv:u.id,desc:`${x.n} — ${MES[rm-1]}/${ry}`,cat:x.n,ref,tipo:"E",valor:x.v,forma:"PIX",comp,cora:m.id};lanc.push(l);saveDoc("lanc",l)}
+  if(its.some(x=>x.n==="Aluguel"))u.pg={...(u.pg||{}),[ref]:"P"};
+  if(d.aprender&&(m.doc||m.nome)){const P=Array.isArray(u.pagadores)?u.pagadores:[];if(!P.some(p=>(m.doc&&p.doc===m.doc)||(!m.doc&&p.nome===m.nome)))u.pagadores=[...P,{doc:m.doc||"",nome:m.nome||""}]}
+  saveDoc("imoveis",u);
+  m.status="ok";const{error}=await sb.from("cora_mov").update({status:"ok",imv:u.id,ref,comp,visto:true}).eq("id",m.id);if(error)toast("Baixa feita aqui; vou sincronizar depois");
+  CORA_MOV=CORA_MOV.filter(x=>x!==m);cache();render();
+  if(coraCf().length)openCora();else openRecibo(comp);celebrate(v,u);
+}
+async function coraIgn(id){const m=CORA_MOV.find(x=>x.id===id);if(!m)return;const{error}=await sb.from("cora_mov").update({status:"ignorado",visto:true}).eq("id",id);if(error){toast("Sem conexão. Tente de novo");return}CORA_MOV=CORA_MOV.filter(x=>x!==m);render();if(coraCf().length||coraAu().length)openCora();else closeSheet();toast("Marcado como não sendo aluguel")}
+async function coraSync(){toast("Lendo o extrato do Cora…");const r=await coraCall({acao:"sync"});if(!r.ok){toast(r.erro||"Não deu para ler o extrato");await loadCora();renderCora();return}
+  await pull();await loadCora();render();renderCora();toast(r.novos?`${r.novos} Pix novo(s): ${r.auto} com baixa automática, ${r.conferir} para conferir`:"Nenhum Pix novo");if(sheetKind==="cora")openCora()}
+function renderCora(){const b=$("#coraBox");if(!b)return;const s=CORA_ST,n=coraCf().length;$("#coraN").textContent=n?` (${n} para conferir)`:s&&s.conectado?" · ligado":"";
+  if(s&&s.conectado){b.innerHTML=`<dl class="kv"><dt>Conta</dt><dd>${esc(s.empresa||"Cora")}${s.documento?" · "+esc(docMask(s.documento)):""}</dd><dt>Última leitura</dt><dd>${s.ultimo?esc(spHora(s.ultimo)):"ainda não leu"}</dd>${s.erro?`<dt>Problema</dt><dd style="color:var(--late)">${esc(s.erro)}</dd>`:""}</dl>
+    <p class="hint">O Kitnô lê o extrato sozinho a cada 15 minutos. Quando o Pix vem do inquilino (pelo CPF ou nome da ficha) e o valor bate com o aluguel, a baixa é feita na hora. O que ficar em dúvida aparece no Início como "Pix para conferir".</p>
+    <div class="wrap"><button class="btn pri" data-a="coraSync">Ler extrato agora</button><button class="btn" data-a="coraList">Ver Pix recebidos</button><button class="btn del" data-a="coraOff">Desconectar</button></div>`;return}
+  b.innerHTML=`<p class="hint">Liga o Kitnô ao extrato da conta Cora (precisa do Cora Pro). Os Pix do aluguel passam a dar baixa sozinhos.</p>
+  <ol class="hint" style="padding-left:18px"><li>No app ou no site do Cora: <b>Conta → Integrações via APIs → Integração Direta</b>, e peça a credencial de <b>produção</b>.</li><li>O Cora entrega o <b>Client ID</b> e dois arquivos: o <b>certificado</b> e a <b>chave privada</b>. Salve os dois no celular.</li><li>Preencha aqui embaixo e toque em Conectar. Os arquivos vão direto para o cofre do servidor, não ficam no aparelho.</li></ol>
+  <form id="fCoraCon" class="card"><label>Client ID</label><input name="cid" autocomplete="off" required>
+  <label>Arquivo do certificado (.pem ou .crt)</label><input name="cert" type="file" required>
+  <label>Arquivo da chave privada (.key ou .pem)</label><input name="key" type="file" required>
+  <div class="wrap"><button class="btn pri" type="submit">Conectar</button></div></form>${s&&s.erro?`<p class="hint" style="color:var(--late)">${esc(s.erro)}</p>`:""}`}
+async function coraCon(fm){
+  const cid=fm.cid.value.trim(),fc=fm.cert.files[0],fk=fm.key.files[0];if(!cid||!fc||!fk){toast("Preencha o Client ID e escolha os dois arquivos");return}
+  if(fc.size>20000||fk.size>20000){toast("Arquivo grande demais: confira se escolheu o certificado e a chave");return}
+  const bt=fm.querySelector("button[type=submit]");bt.disabled=true;bt.textContent="Conectando…";
+  const r=await coraCall({acao:"conectar",cid,cert:await fc.text(),key:await fk.text()});fm.reset();bt.disabled=false;bt.textContent="Conectar";
+  if(!r.ok){toast(r.erro||"Não deu para conectar");return}
+  await pull();await loadCora();render();renderCora();const s=r.sync||{};toast(s.ok?`Cora conectado! ${s.lidos||0} entradas lidas, ${s.auto||0} baixas automáticas`:"Cora conectado. A primeira leitura vai sair em alguns minutos")}
+async function coraOff(){if(!confirmTwice("coraOff","Toque de novo em Desconectar para confirmar"))return;const r=await coraCall({acao:"desconectar"});if(!r.ok){toast(r.erro||"Não deu");return}await loadCora();renderCora();render();toast("Cora desconectado")}
+const _cf={};function confirmTwice(k,msg){const n=Date.now();if(_cf[k]&&n-_cf[k]<5000){delete _cf[k];return true}_cf[k]=n;toast(msg);return false}
+
+/* ---------- assinatura no recibo ---------- */
+let SIG=null,SIGIMG=null;
+function setSig(png){SIG=png||null;SIGIMG=null;if(!SIG)return;const i=new Image();i.onload=()=>{SIGIMG=i;if(sheetKind==="recibo"&&rcInfo){rcv=drawRecibo(rcInfo.u,rcInfo.items,rcInfo.meta);const im=$("#rImg");if(im)im.src=rcv.toDataURL("image/png")}};i.src=SIG}
+function drawSig(c){if(!SIGIMG)return;const mw=460,mh=140,s=Math.min(mw/SIGIMG.width,mh/SIGIMG.height);const w=SIGIMG.width*s,h=SIGIMG.height*s;c.drawImage(SIGIMG,80+(540-w)/2,1172-h,w,h)}
+async function sigFromFile(f){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+  const S=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.round(img.width*S),H=Math.round(img.height*S);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");c.drawImage(img,0,0,W,H);
+  const d=c.getImageData(0,0,W,H),p=d.data;
+  // fundo claro vira transparente; traço vira azul-caneta escuro, com borda suave
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,L=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];let a=L>=185?0:L<=110?255:Math.round((185-L)/75*255);a=Math.round(a*(p[i+3]/255));
+    p[i]=18;p[i+1]=32;p[i+2]=92;p[i+3]=a;if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)throw new Error("Não achei a assinatura na foto");
+  c.putImageData(d,0,0);const pad=8;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
+  const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,700/cw,260/ch),o=document.createElement("canvas");o.width=Math.round(cw*k);o.height=Math.round(ch*k);
+  o.getContext("2d").drawImage(cv,x0,y0,cw,ch,0,0,o.width,o.height);return o.toDataURL("image/png");
+}
+function sigBox(){return`<div class="card"><b>Assinatura do recibo</b><p class="hint">Assine numa folha branca com caneta escura, tire a foto bem de cima e escolha aqui. O fundo sai sozinho.</p>
+  ${SIG?`<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center"><img src="${SIG}" alt="Assinatura" style="max-width:100%;max-height:110px"></div>`:""}
+  <label class="btn fbtn" style="margin-top:8px">${SIG?"Trocar assinatura":"Escolher foto da assinatura"}<input type="file" accept="image/*" data-sig hidden></label>${SIG?`<button class="btn del" data-a="sigDel" style="margin-top:8px">Remover</button>`:""}</div>`}
+async function sigPick(inp){const f=inp.files[0];if(!f)return;try{const png=await sigFromFile(f);if(png.length>90000){toast("A foto ficou pesada: tente mais de perto, só a assinatura");return}const o={id:"assinatura",png};setSig(png);lsSet("csl_sig",png);enq("config/assinatura",()=>push("config","assinatura","set",o));cache();renderLoc();toast("Assinatura salva. Ela já sai nos recibos")}catch(e){toast(e.message||"Não deu para ler a foto")}}
+setSig(lsGet("csl_sig")||null);
+function sigDel(){lsSet("csl_sig","");setSig(null);enq("config/assinatura",()=>push("config","assinatura","del"));renderLoc();toast("Assinatura removida")}
+/* ---------- notificações no celular ---------- */
+const VAPID_PUB="BOAmA6M9L-uSqWCe7lab9GalUXWiuIh62QjlegOo7gaVup0xkyFUhCDvp-RbVTGL2io6dJZMe0wKg_PyAtR1-Lo";
+let NOTI={st:"?",sub:null};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+const u8=b=>{const p=b.replace(/-/g,"+").replace(/_/g,"/");const s=atob(p+"===".slice((p.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function fnCall(fn,b){const{data}=await sb.auth.getSession();const t=data&&data.session&&data.session.access_token;if(!t)return{ok:false,erro:"Faça login de novo."};
+  try{const r=await fetch(SB_URL+"/functions/v1/"+fn,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+t},body:JSON.stringify(b)});return await r.json()}catch(e){return{ok:false,erro:"Sem conexão com o servidor."}}}
+async function notiCheck(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){NOTI={st:isIOS()&&!isStandalone()?"instalar":"semsuporte",sub:null};return}
+  if(isIOS()&&!isStandalone()){NOTI={st:"instalar",sub:null};return}
+  if(Notification.permission==="denied"){NOTI={st:"bloqueado",sub:null};return}
+  try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();NOTI={st:s?"ligado":"desligado",sub:s}}catch(e){NOTI={st:"desligado",sub:null}}
+}
+async function notiOn(){
+  try{
+    const p=await Notification.requestPermission();if(p!=="granted"){await notiCheck();renderNoti();toast(p==="denied"?"Notificações bloqueadas: libere nos Ajustes do celular":"Você não liberou as notificações");return}
+    const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
+    const j=s.toJSON();const{error}=await sb.from("push_subs").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,300)});
+    if(error&&error.code!=="23505"){toast("Não deu para salvar a inscrição. Tente de novo");return}
+    NOTI={st:"ligado",sub:s};lsSet("kn_noti_dis","1");renderNoti();render();
+    const r=await fnCall("push",{acao:"teste"});toast(r.ok?"Pronto! Mandei uma notificação de teste":"Ligado. O teste não saiu agora: "+(r.erro||""));
+  }catch(e){toast("Não deu para ligar as notificações neste aparelho")}
+}
+async function notiOff(){try{const s=NOTI.sub;if(s){await sb.from("push_subs").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}}catch(e){}await notiCheck();renderNoti();toast("Notificações desligadas neste aparelho")}
+async function notiTeste(){const r=await fnCall("push",{acao:"teste"});toast(r.ok?"Notificação de teste enviada":r.erro||"Não deu")}
+const NOTI_TXT={
+  instalar:`<p class="hint">No iPhone, as notificações só funcionam com o Kitnô na Tela de Início:</p><ol class="hint" style="padding-left:18px"><li>Abra <b>app.kitno.com.br</b> no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Abra o Kitnô pelo ícone novo e volte aqui para ativar.</li></ol>`,
+  semsuporte:`<p class="hint">Este navegador não recebe notificações. No Android use o Chrome; no iPhone, o Safari com o Kitnô na Tela de Início.</p>`,
+  bloqueado:`<p class="hint">As notificações do Kitnô estão bloqueadas neste aparelho. Libere em <b>Ajustes → Notificações → Kitnô</b> e volte aqui.</p>`};
+function notiHtml(){const st=NOTI.st;
+  if(st==="ligado")return`<p><b>✅ Ligadas neste aparelho.</b></p><p class="hint">Você recebe: Pix confirmado pelo Cora, Pix para conferir, cadastro novo de inquilino e, às 8h, o resumo do dia quando tiver aluguel vencendo ou atrasado.</p><div class="wrap"><button class="btn" data-a="nTeste">Mandar teste</button><button class="btn del" data-a="nOff">Desligar</button></div>`;
+  if(NOTI_TXT[st])return NOTI_TXT[st];
+  return`<p class="hint">Receba no celular, mesmo com o app fechado: Pix recebido, cadastro novo e o resumo das 8h com quem vence e quem atrasou.</p><div class="wrap"><button class="btn pri" data-a="nOn">Ativar notificações</button></div>`}
+function renderNoti(){const b=$("#notiBox");if(b)b.innerHTML=notiHtml();const n=$("#notiN");if(n)n.textContent=NOTI.st==="ligado"?" · ligadas":""}
+function notiAlert(al){if(NOTI.st==="ligado"||NOTI.st==="semsuporte"||NOTI.st==="?"||lsGet("kn_noti_dis"))return;
+  al.unshift({u:null,k:"new",t:"Ative as notificações do Kitnô 🔔",s:NOTI.st==="instalar"?"Coloque o Kitnô na Tela de Início do iPhone para receber os avisos":"Fique sabendo na hora quando um Pix cair ou um cadastro chegar",b:`<button class="btn sm pri" data-a="${NOTI.st==="desligado"?"nOn":"nVer"}">${NOTI.st==="desligado"?"Ativar":"Como fazer"}</button><button class="btn sm" data-a="nDis">Agora não</button>`})}
+function setBadge(n){try{if("setAppBadge" in navigator){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
+function rota(h){h=String(h||"").replace(/^.*#/,"");if(!h)return;if(["inicio","imoveis","cobranca","caixa","mais"].includes(h)){A.tab(h);if(h==="cobranca"){fCob="Atrasados";renderCob()}}
+  else if(h==="cadastros"){A.tab("mais");const d=$("#cadBox");if(d&&d.closest("details")){d.closest("details").open=true;d.scrollIntoView({block:"start"})}}
+  else if(h==="cora"){if(typeof openCora==="function")openCora()}
+  try{history.replaceState(null,"",location.pathname)}catch(e){}}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.kitno==="abrir")rota(e.data.url)})}
+notiCheck().then(()=>{renderNoti();if(typeof render==="function"&&loaded)render()});
+
 const pendGet=()=>lsGet("csl_pend")||{},pendSet=p=>lsSet("csl_pend",p);
 function pend(col,id,op,data){const p=pendGet();p[col+"/"+id]={col,id,op,data};pendSet(p)}
 function unpend(col,id){const p=pendGet();delete p[col+"/"+id];pendSet(p)}
@@ -960,12 +1381,13 @@ async function pull(){
   try{
     if(!(await flush())){setSync("Sem conexão — salvo no aparelho");return}
     const rows=[];for(let from=0;;from+=1000){const{data,error}=await sb.from("docs").select("col,id,data").order("col").order("id").range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
-    const by={imoveis:[],lanc:[],hist:[],acordos:[],forn:[],lixo:[],docs:[],vist:[],diario:[]};let g=null,ix=null,md=null;
-    for(const r of rows){if(r.col==="config"){if(r.id==="geral")g=r.data;if(r.id==="indices")ix=r.data;if(r.id==="modelos")md=r.data}else if(by[r.col])by[r.col].push({...r.data,id:r.id})}
+    const by={imoveis:[],lanc:[],hist:[],acordos:[],forn:[],lixo:[],docs:[],vist:[],diario:[]};let g=null,ix=null,md=null,sg=null;
+    for(const r of rows){if(r.col==="config"){if(r.id==="geral")g=r.data;if(r.id==="indices")ix=r.data;if(r.id==="modelos")md=r.data;if(r.id==="assinatura")sg=r.data}else if(by[r.col])by[r.col].push({...r.data,id:r.id})}
     units=by.imoveis;lanc=by.lanc;hist=by.hist;acordos=by.acordos;forn=by.forn;lixo=by.lixo;docsG=by.docs;vist=by.vist;diario=by.diario;if(md)MOD=md;
-    if(g)G=mergeG(g);if(ix)IDX={ipca:{...(ix.ipca||{})},igpm:{...(ix.igpm||{})}};
-    loaded=true;cache();setSync("Atualizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));req();
+    if(g)G=mergeG(g);if(((sg&&sg.png)||null)!==SIG){setSig(sg&&sg.png);lsSet("csl_sig",SIG||"")}if(ix)IDX={ipca:{...(ix.ipca||{})},igpm:{...(ix.igpm||{})},inpc:{...(ix.inpc||{})}};
+    loaded=true;if(location.hash.length>1)setTimeout(()=>rota(location.hash),50);cache();setSync("Atualizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));req();
     if(tab==="mais"&&!document.querySelector("#v-mais").contains(document.activeElement))renderMais();
+    if(RO)setSync(`Consulta · casas do ${RO.rec}`);else{autoIdx();tplMig();Promise.all([loadCads(),loadCora()]).then(()=>{renderCads();renderCora();render()})}
   }catch(e){setSync("Sem conexão — dados do aparelho")}
   finally{pulling=false}
 }
@@ -994,6 +1416,9 @@ const A={
   troca:v=>openTroca(v),ficha:v=>openFicha(v),fichaAdd:v=>{const fm=$("#fFicha");saveFichaSilent(fm);openFicha(v,true)},
   edit:v=>openEdit(v),fornEd:v=>openForn(v),fornDel:v=>delWithUndo("forn",forn,v,"Fornecedor"),
   tplAdd:()=>{G.tpls=[...G.tpls,{nome:"Nova mensagem",quando:"",txt:"Olá, [NOME]!"}];saveG()},tplDel:v=>{G.tpls=G.tpls.filter((t,i)=>i!==+v);saveG()},
+  reload:()=>location.reload(),pix:v=>openPix(v),pixCopy:()=>{const t=$("#pxTxt");if(t)navigator.clipboard.writeText(t.value).then(()=>toast("Código Pix copiado"),()=>toast("Não foi possível copiar"))},
+  pixWa:v=>{const u=unitById(v),t=$("#pxTxt");if(!u||!t)return;const l=wa(u.tel,`Olá, ${first(u.inq)}! Segue o Pix copia e cola do aluguel (valor ${brl(+$("#fPix [name=v]").value||0)}). É só copiar e colar no app do banco, na opção Pix copia e cola:\n\n${t.value}`);if(l)window.open(l,"_blank","noopener")},
+  conv:v=>novoConvite(v),alMais:()=>{alAll=!alAll;renderInicio()},nOn:()=>notiOn(),nOff:()=>notiOff(),nTeste:()=>notiTeste(),nDis:()=>{lsSet("kn_noti_dis","1");render()},nVer:()=>{A.tab("mais");const d=$("#notiBox");if(d){d.closest("details").open=true;d.scrollIntoView({block:"start"})}},kpi:v=>{fCob=v;A.tab("cobranca");renderCob()},nextGo:v=>{const[a,x]=String(v).split("|");if(RO&&!RO_OK.has(a)){roMsg();return}if(A[a])A[a](x)},coraList:()=>openCora(),coraSync:()=>coraSync(),coraOff:()=>coraOff(),coraIgn:v=>coraIgn(v),coraRec:v=>openRecibo(v),sigDel:()=>sigDel(),cadOpen:v=>openCad(v),cadArq:v=>cadArq(v),acDel:v=>acDel(v),idxNow:()=>autoIdx(true),
   ct:v=>openContrato(v),cf:v=>openConf(v),vi:v=>openVist(v),docOpen:v=>openDoc(v),docPdf:v=>docPdf(v),
   docCopy:v=>{const d=docsG.find(x=>x.id===v);if(!d)return;const t=String(d.md).replace(/^@@FOTOS:.*$/gm,"").replace(/\*\*/g,"").replace(/^#+\s|^>\s?/gm,"").replace(/\n{3,}/g,"\n\n");navigator.clipboard.writeText(t).then(()=>toast("Texto copiado"),()=>toast("Não foi possível copiar"))},
   docDel:v=>{const d=docsG.find(x=>x.id===v);delWithUndo("docs",docsG,v,"Documento");if(d&&d.imv)openUnit(d.imv,true)},
@@ -1009,17 +1434,19 @@ const A={
   cpJson:()=>navigator.clipboard.writeText(JSON.stringify({units,lanc,hist,acordos,forn,config:G})).then(()=>toast("Backup copiado"),()=>toast("Não foi possível copiar")),
 };
 function saveFichaSilent(fm){const u=unitById(fm.dataset.id);if(!u)return;u.ficha=[...fm.querySelectorAll(".card")].map(c=>{const o={};c.querySelectorAll("input").forEach(i=>{if(i.value.trim())o[i.name]=i.value.trim()});return o}).filter(o=>Object.keys(o).length)}
-document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();f(t.dataset.v,t)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=A[t.dataset.a];if(!f)return;if(t.tagName==="A")return;e.preventDefault();if(RO&&!RO_OK.has(t.dataset.a)){roMsg();return}f(t.dataset.v,t)});
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
 document.addEventListener("change",e=>{const t=e.target;
-  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}
+  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}
   if(t.closest("#fVi")){viSet(t);return}if(t.form&&t.form.id==="fCf")cfPrev();if(t.form&&t.form.id==="fCt")ctFalta();
   if(e.target.name==="tipo"&&e.target.form&&e.target.form.id==="fLanc"){const fm=e.target.form;const d=Object.fromEntries(new FormData(fm).entries());openLanc(fm.dataset.id,{...d,tipo:e.target.value,cat:""})}});
 document.addEventListener("input",e=>{const id=e.target.id;if(id==="mTxt")syncMsg();if(id==="rMsg")syncRec();if(e.target.name==="itv")pagTot();if(e.target.form&&e.target.form.id==="fAc")acPrev();
-  const fid=e.target.form&&e.target.form.id;if(fid==="fVi"&&e.target.tagName!=="SELECT")viSet(e.target);if(fid==="fCf")cfPrev();if(fid==="fCt")ctFalta()});
+  const fid=e.target.form&&e.target.form.id;if(fid==="fVi"&&e.target.tagName!=="SELECT")viSet(e.target);if(fid==="fCf")cfPrev();if(fid==="fCt")ctFalta();if(fid==="fPix")pixUpd()});
 document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=fm.id;
   if(id==="fLogin"){gateSubmit(fm);return}
+  if(RO){roMsg();return}
+  if(fm.dataset.loc){saveLoc(fm);return}if(fm.dataset.cora){coraOk(fm);return}if(id==="fCoraCon"){coraCon(fm);return}if(id==="fCad"){saveCad(fm,e.submitter&&e.submitter.value);return}if(id==="fAcesso"){saveAcesso(fm);return}if(id==="fPix")return;
   if(id==="fPag")savePag(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
   else if(id==="fCt")genContrato(fm);else if(id==="fCf")genConf(fm);else if(id==="fVi")saveVist();else if(id==="fSv")saveServ(fm);else if(id==="fMod")saveMod(fm);
   else if(id==="fDados"){G.dados={...G.dados,...Object.fromEntries(new FormData(fm).entries())};saveG();toast("Dados salvos")}
@@ -1041,7 +1468,7 @@ function setGate(m){gMode=m;const su=m==="signup",rs=m==="reset",np=m==="newpass
   $("#gSub").textContent=su?"Crie sua conta com e-mail e senha.":rs?"Digite seu e-mail para receber o link.":np?"Escolha uma senha nova.":"Suas kitnets, no seu bolso.";
   $("#gAlt").textContent=m==="login"?"Criar conta":"Voltar para entrar";$("#gAlt").dataset.v=m==="login"?"signup":"login";}
 A.gMode=v=>setGate(v);
-A.sair=async()=>{try{await sb.auth.signOut()}catch(e){}user=null;units=[];lanc=[];hist=[];acordos=[];forn=[];lixo=[];docsG=[];vist=[];diario=[];MOD=null;G=mergeG(null);render();closeSheet();$("#gate").hidden=false;setGate("login")};
+A.sair=async()=>{try{await sb.auth.signOut()}catch(e){}user=null;RO=null;CADS=[];CORA_ST=null;CORA_MOV=[];setSig(null);lsSet("csl_sig","");document.body.classList.remove("ro");units=[];lanc=[];hist=[];acordos=[];forn=[];lixo=[];docsG=[];vist=[];diario=[];MOD=null;G=mergeG(null);render();closeSheet();$("#gate").hidden=false;setGate("login")};
 async function gateSubmit(fm){
   const d=Object.fromEntries(new FormData(fm).entries()),err=$("#gErr");err.textContent="";const b=$("#gBtn");b.disabled=true;
   try{
@@ -1055,7 +1482,7 @@ async function gateSubmit(fm){
 function onUser(u){
   user=u;if(!u){$("#gate").hidden=false;setGate(gMode==="newpass"?"newpass":"login");return}
   if(lsRaw("kn_last")!==u.id){try{localStorage.setItem("kn_last",u.id)}catch(e){}units=lsGet("csl_units")||[];lanc=lsGet("csl_lanc")||[];hist=lsGet("csl_hist")||[];acordos=lsGet("csl_acordos")||[];forn=lsGet("csl_forn")||[];lixo=lsGet("csl_lixo")||[];docsG=lsGet("csl_docs")||[];vist=lsGet("csl_vist")||[];diario=lsGet("csl_diario")||[];MOD=lsGet("csl_mod")||null;G=mergeG(lsGet("csl_g"));IDX=lsGet("csl_idx")||{ipca:{},igpm:{}};render()}
-  if(gMode!=="newpass")$("#gate").hidden=true;const ci=$("#contaInfo");if(ci)ci.textContent="Conectado como "+(u.email||"");pull();
+  if(gMode!=="newpass")$("#gate").hidden=true;const ci=$("#contaInfo");if(ci)ci.textContent="Conectado como "+(u.email||"");loadRO().then(()=>pull());
 }
 (async()=>{
   if(!window.supabase){setSync("Sem internet — dados do aparelho");loaded=true;render();return}

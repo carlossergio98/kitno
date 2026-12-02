@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Cadastro do inquilino · Kitnô</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#111110;--mute:#5d5d58;--line:#dcdcd5;--bg:#f6f6f2;--card:#fff;--acc:#FFE600;--late:#b42318;--ok:#1d7a3a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+.logo{height:42px;display:block;margin:4px 0 14px}h1{font-size:24px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px}.hint{color:var(--mute);font-size:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}input,select,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media(max-width:380px){.two{grid-template-columns:1fr}}
+.ck{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}.ck input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px}
+.btn{display:block;width:100%;min-height:54px;border:1.5px solid var(--ink);border-radius:14px;background:var(--acc);color:#111;font:700 17px inherit;font-family:inherit;margin-top:20px;cursor:pointer}
+.btn:disabled{opacity:.6}.foto{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px;background:#fff}.foto img{max-width:100%;max-height:160px;border-radius:8px;display:block;margin-top:8px}
+.err{color:var(--late);font-weight:600}.okbox{text-align:center;padding:30px 10px}.okbox .big{font-size:56px}
+.req::after{content:" *";color:var(--late)}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo.png" alt="Kitnô">
+  <div id="box"><p>Carregando…</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script>
+(()=>{
+const SB_URL="https://mcxwnmgcebqzqvhxywbx.supabase.co",SB_KEY="sb_publishable_WLaDr2155nTegCujYIEwpg_aKyaglH6";
+const $=s=>document.querySelector(s),box=$("#box");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const digits=s=>String(s||"").replace(/\D/g,"");
+const cpfOk=d=>{d=digits(d);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10)%11%10!==+d[n])return false}return true};
+const fmtCpf=s=>{const d=digits(s);return d.length===11?`${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`:s};
+const fmtTel=s=>{const d=digits(s).replace(/^55(?=\d{10,11}$)/,"");return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:s};
+const nomeP=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim().replace(/(^|\s)(\S)/g,(a,b,c)=>b+c.toUpperCase()).replace(/\s(D[aeo]s?|E)\s/g,m=>m.toLowerCase());
+const token=(location.hash||"").slice(1).replace(/[^A-Za-z0-9]/g,"");
+const fail=t=>{box.innerHTML=`<h1>Não foi possível abrir</h1><p>${esc(t)}</p>`};
+if(!window.supabase){fail("Sem internet. Confira a conexão e abra o link de novo.");return}
+if(token.length<24){fail("Este link está incompleto. Peça um novo link ao proprietário.");return}
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const CIVIL=["Solteiro(a)","Casado(a)","União estável","Divorciado(a)","Viúvo(a)"];
+const pessoa=(p,t)=>`<div class="card" data-p="${p}"><h2 style="margin-top:0">${t}</h2>
+<label class="req">Nome completo</label><input data-k="nome" autocomplete="${p===1?"name":"off"}" required>
+<div class="two"><div><label class="req">CPF</label><input data-k="cpf" inputmode="numeric" required></div><div><label class="req">Data de nascimento</label><input data-k="nasc" type="date" required></div>
+<div><label class="req">RG</label><input data-k="rg" required></div><div><label>Órgão emissor / UF</label><input data-k="org" placeholder="SSP/SP"></div>
+<div><label class="req">Estado civil</label><select data-k="civil" required><option value=""></option>${CIVIL.map(c=>`<option>${c}</option>`).join("")}</select></div><div><label>Profissão</label><input data-k="prof"></div>
+<div><label class="req">Celular com DDD</label><input data-k="tel" type="tel" inputmode="tel" ${p===1?'autocomplete="tel"':""} required></div><div><label>E-mail</label><input data-k="email" type="email" ${p===1?'autocomplete="email"':""}></div></div>
+<label>Nacionalidade</label><input data-k="nac" value="Brasileira">
+${p===1?`<label>Endereço onde mora hoje</label><input data-k="end" autocomplete="street-address">`:""}
+<label class="req">Foto do documento — frente</label><div class="foto"><input type="file" accept="image/*" data-f="frente" required><div class="pv"></div></div>
+<label>Foto do documento — verso</label><div class="foto"><input type="file" accept="image/*" data-f="verso"><div class="pv"></div></div>
+<p class="hint">Fotografe o documento aberto, reto, com boa luz e sem reflexo. Vale RG ou CNH.</p></div>`;
+function form(c){
+  box.innerHTML=`<h1>Cadastro do inquilino</h1><p>${c.titulo?`Imóvel: <b>${esc(c.titulo)}</b>. `:""}Preencha seus dados para o contrato de locação. Leva uns 5 minutos.</p>
+  <form id="f" novalidate>${pessoa(1,"Seus dados")}
+  <label class="ck"><input type="checkbox" id="co"> Outra pessoa maior de idade também vai assinar o contrato (co-locatário)</label><div id="coBox"></div>
+  <h2>Sobre a mudança</h2><div class="two"><div><label>Data de entrada na casa</label><input id="entrada" type="date"></div><div><label>Quantas pessoas vão morar</label><input id="qtd" type="number" min="1" max="20" inputmode="numeric"></div></div>
+  <label>Alguma observação?</label><textarea id="obs" rows="3"></textarea>
+  <label class="ck" style="margin-top:18px"><input type="checkbox" id="lgpd" required> Autorizo o uso destes dados e das fotos do documento somente para o meu cadastro e o contrato de locação.</label>
+  <p class="err" id="err"></p><button class="btn" id="go" type="submit">Enviar cadastro</button></form>`;
+  $("#co").addEventListener("change",e=>{$("#coBox").innerHTML=e.target.checked?pessoa(2,"Dados do co-locatário"):""});
+  box.addEventListener("change",e=>{const i=e.target;if(i.matches("input[type=file]")){const pv=i.parentNode.querySelector(".pv");pv.textContent="";const f=i.files[0];if(f){const im=document.createElement("img");im.src=URL.createObjectURL(f);im.alt="";pv.appendChild(im)}}});
+  $("#f").addEventListener("submit",enviar);
+}
+async function shrink(file){let src;try{src=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const s=Math.min(1,1800/Math.max(src.width,src.height)),c=document.createElement("canvas");c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);c.getContext("2d").drawImage(src,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.82))}
+async function enviar(e){
+  e.preventDefault();const err=$("#err"),go=$("#go");err.textContent="";
+  const cards=[...document.querySelectorAll("[data-p]")],pessoas=[],faltas=[];
+  for(const c of cards){const p={},n=c.dataset.p==="1"?"seus dados":"co-locatário";c.querySelectorAll("[data-k]").forEach(i=>{const v=i.value.trim();if(v)p[i.dataset.k]=v;if(i.required&&!v)faltas.push(i.previousElementSibling?i.previousElementSibling.textContent+" ("+n+")":n)});
+    if(p.cpf&&!cpfOk(p.cpf))faltas.push("CPF válido ("+n+")");if(p.tel&&digits(p.tel).length<10)faltas.push("celular com DDD ("+n+")");if(!c.querySelector("[data-f=frente]").files[0])faltas.push("foto da frente do documento ("+n+")");
+    if(p.nome)p.nome=nomeP(p.nome);if(p.cpf)p.cpf=fmtCpf(p.cpf);if(p.tel)p.tel=fmtTel(p.tel);pessoas.push(p)}
+  if(!$("#lgpd").checked)faltas.push("autorização de uso dos dados");
+  if(faltas.length){err.textContent="Falta preencher: "+faltas.join(", ")+".";err.scrollIntoView({behavior:"smooth",block:"center"});return}
+  go.disabled=true;go.textContent="Enviando fotos…";const fotos=[];
+  try{for(let i=0;i<cards.length;i++)for(const inp of cards[i].querySelectorAll("input[type=file]")){const f=inp.files[0];if(!f)continue;const b=await shrink(f);const path=`${token}/p${i+1}-${inp.dataset.f}-${Date.now()}.jpg`;const{error}=await sb.storage.from("cadastros").upload(path,b,{contentType:"image/jpeg"});if(error)throw error;fotos.push(path)}
+    go.textContent="Enviando cadastro…";
+    const d={pessoas,entrada:$("#entrada").value||"",pessoasCasa:$("#qtd").value||"",obs:$("#obs").value.trim().slice(0,1000),enviado:new Date().toISOString()};
+    const{data,error}=await sb.rpc("enviar_cadastro",{t:token,d,f:fotos});if(error)throw error;if(!data||!data.ok)throw new Error((data&&data.erro)||"erro");
+    box.innerHTML=`<div class="okbox"><div class="big">✅</div><h1>Cadastro enviado!</h1><p>Recebemos seus dados e as fotos do documento. O proprietário vai conferir e preparar o contrato.</p><p class="hint">Pode fechar esta página.</p></div>`;window.scrollTo(0,0);
+  }catch(x){go.disabled=false;go.textContent="Enviar cadastro";err.textContent=/inválido|usado/i.test(String(x&&x.message))?"Este link já foi usado ou venceu. Peça um novo ao proprietário.":"Não deu para enviar. Confira a internet e tente de novo."}
+}
+sb.rpc("ver_convite",{t:token}).then(({data,error})=>{if(error)return fail("Sem conexão. Confira a internet e abra o link de novo.");if(!data||!data.ok)return fail("Este link já foi usado ou venceu. Peça um novo link ao proprietário.");form(data)},()=>fail("Sem conexão. Confira a internet e abra o link de novo."));
+})();
+</script>
+</body>
+</html>
