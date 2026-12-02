@@ -746,7 +746,7 @@ function drawRecibo(u,items,meta){
   c.strokeStyle=INK;c.lineWidth=5;c.lineJoin="round";c.beginPath();c.moveTo(X+14,X+28);c.lineTo(X+32,X+14);c.lineTo(X+50,X+28);c.lineTo(X+50,X+50);c.lineTo(X+14,X+50);c.closePath();c.stroke();
   c.beginPath();c.moveTo(X+27,X+50);c.lineTo(X+27,X+38);c.lineTo(X+37,X+38);c.lineTo(X+37,X+50);c.stroke();
   c.fillStyle=INK;c.font=`700 40px ${N}`;c.fillText("Recibo de aluguel",X+88,108);
-  c.fillStyle=MUT;c.font=`500 22px ${N}`;const nn=`Nº ${meta.comp}`;c.fillText(nn,R-c.measureText(nn).width,104);
+  c.fillStyle=MUT;c.font=`500 22px ${N}`;const nn=`Nº ${meta.comp}`;c.fillText(nn,R-c.measureText(nn).width,104);c.font=`500 15px ${T}`;c.fillStyle="#9a937a";{const lg="Recibo discriminado · Lei 8.245/91, art. 22, VI";c.fillText(lg,R-c.measureText(lg).width,132)}
   // valor
   const vy=170;c.fillStyle=YEL;rr(X,vy,R-X,214,28);c.fill();
   c.fillStyle=INK;fit(brl(tot),560,104,"700",N);c.fillText(brl(tot),X+40,vy+124);
@@ -791,7 +791,7 @@ function openRecibo(comp){
   const txt=ti>=0?fill(G.tpls[ti].txt,{...ctxU(u,cur.y,cur.m),VALOR:num(tot),"MÊS/ANO":meta.ref?mExt(meta.ref):""}):`Olá, ${first(u.inq)}! Recebido o valor de ${brl(tot)}. Segue o recibo. Obrigado!`;
   openSheet(`${head("Recibo",esc(u.id)+(meta.ref?" · "+esc(mLbl(meta.ref)):""))}<img id="rImg" alt="Recibo" style="width:100%;max-width:420px;display:block;margin:6px auto;border:1px solid var(--line);border-radius:12px"><label class="lbl">Mensagem</label><textarea id="rMsg" rows="6">${esc(txt)}</textarea>
   <div class="wrap"><button class="btn pri" data-a="rCopy">1. Copiar recibo</button>${digits(u.tel).length>=10?`<a class="btn dark" id="rWa" href="#" target="_blank" rel="noopener">2. Abrir conversa</a>`:`<span class="hint">Sem telefone: copie e cole na conversa.</span>`}</div>
-  <p class="hint">No WhatsApp, segure o dedo no campo de mensagem e toque em <b>Colar</b>: a foto entra com o texto, e você edita antes de enviar. Se o botão 1 não copiar, segure o dedo na imagem e toque em Copiar.</p>
+  <p class="hint">📌 Mandar recibo é obrigação do locador, mesmo quando o inquilino paga por Pix: ele precisa mostrar cada valor pago (aluguel, água etc.), sem “quitação geral” (Lei do Inquilinato, art. 22, VI).</p><p class="hint">No WhatsApp, segure o dedo no campo de mensagem e toque em <b>Colar</b>: a foto entra com o texto, e você edita antes de enviar. Se o botão 1 não copiar, segure o dedo na imagem e toque em Copiar.</p>
   <div class="wrap"><button class="btn" data-a="rSave">Salvar imagem</button><button class="btn" data-a="open" data-v="${esc(u.id)}">Ver imóvel</button></div>`,"recibo",comp);
   rcv=drawRecibo(u,items,meta);$("#rImg").src=rcv.toDataURL("image/png");syncRec();
 }
@@ -1044,9 +1044,12 @@ function genContrato(fm){
   const d=Object.fromEntries(new FormData(fm).entries()),locs=readP(fm);if(!locs.length){toast("Informe o nome do locatário");return}
   const alu=+d.alu||0;if(!alu){toast("Informe o aluguel");return}
   const ini=d.ini||TODAY,pr=+d.prazo||12,cau=+d.cau||0,parc=Math.max(1,+d.parc||1),taxa=+d.taxa||0,tol=+G.tol||0;
+  if(cau>alu*3+0.005){toast(`A caução não pode passar de 3 aluguéis (${brl(alu*3)}). É o limite do art. 38 da Lei do Inquilinato.`);return}
+  const dv=String(+d.dia||10);
+  const formaPg=cau>0?`O aluguel é pago de forma **vencida**: o pagamento do dia ${dv} de cada mês corresponde ao período de uso já decorrido desde o vencimento anterior, e o primeiro pagamento, ao período desde o início da locação, calculado proporcionalmente aos dias de uso. Por haver garantia, é vedada a cobrança antecipada do aluguel (arts. 20 e 43, inciso III, da Lei nº 8.245/91).`:`Por não haver garantia nesta locação, o LOCADOR poderá exigir o pagamento do aluguel e dos encargos de forma antecipada, até o sexto dia útil do mês a vencer, nos termos do art. 42 da Lei nº 8.245/91.`;
   const cauTxt=cau>0?`O presente contrato é firmado mediante caução no valor de **${rExt(cau)}**, `+(parc>1?`parcelado em **${parc} (${nExt(parc)}) parcelas mensais de ${rExt(Math.round(cau/parc*100)/100)}**, sem juros, podendo ser quitado antecipadamente a qualquer momento, a ser pago juntamente com o aluguel mensal.`:"pago no ato da assinatura deste contrato."):"";
   const vals={ENDERECO_IMOVEL:d.end,DESCRICAO_IMOVEL:d.desc,ENEL:d.enel,SABESP:d.sabesp,TAXA_SABESP_OPC:taxa?rExt(taxa):"",PRAZO:`${pr} (${nExt(pr)}) meses`,INICIO_EXTENSO:dExt(ini),FIM_EXTENSO:dExt(addMo(ini,pr)),INICIO:fmtD(ini),ALUGUEL:rExt(alu),DIA_VENCIMENTO:String(+d.dia||10),
-    TOLERANCIA:`${tol} (${nExt(tol)}) dia${tol===1?"":"s"} corrido${tol===1?"":"s"}`,CHAVES:d.chaves,TEL_LOCATARIO:locs.map(p=>p.tel).filter(Boolean).join(" / "),CIDADE_FORO:d.cid,CIDADE_ASSINATURA:d.cid,DATA_ASSINATURA_EXTENSO:dExt(d.ass||TODAY),MULTA_PCT:pctExt(G.multa),JUROS_PCT:pctExt(G.juros)};
+    TOLERANCIA:`${tol} (${nExt(tol)}) dia${tol===1?"":"s"} corrido${tol===1?"":"s"}`,CHAVES:d.chaves,TEL_LOCATARIO:locs.map(p=>p.tel).filter(Boolean).join(" / "),CIDADE_FORO:d.cid,CIDADE_ASSINATURA:d.cid,DATA_ASSINATURA_EXTENSO:dExt(d.ass||TODAY),MULTA_PCT:pctExt(G.multa),JUROS_PCT:pctExt(G.juros),FORMA_PAGTO:formaPg};
   const blocks={BLOCO_LOCATARIOS:blocoPessoas(locs,"LOCATÁRIO(A)"),BLOCO_ASSINATURAS:blocoAss(locs,"Locatário(a)"),CAUCAO_OPC:[cauTxt]};
   const LV=locVals(d.loc||recK(u),"Locador");Object.assign(vals,LV.vals);Object.assign(blocks,LV.blocks);
   const md=fillModelo(MOD.contrato,vals,blocks,[...(taxa?[]:["TAXA_SABESP_OPC"]),...(cauTxt?[]:["CAUCAO_OPC"])]);
@@ -1136,7 +1139,7 @@ function laudoMd(v,ant,u){
   v.comodos.forEach(c=>{L.push("## "+String(c.nome||"Cômodo").toUpperCase());const it=c.itens.filter(i=>i.estado!=="N/A");if(it.length)L.push(["| Item | Estado | Observação |",...it.map(i=>`| ${cel(i.item)} | ${cel(i.estado)} | ${cel(i.obs)} |`)].join("\n"));if(c.obs)L.push("**Observações:** "+c.obs);if(c.fotos.length)L.push("@@FOTOS:"+c.fotos.slice(0,12).join("|"))});
   if(v.obs)L.push("## OBSERVAÇÕES GERAIS",v.obs);
   if(v.tipo==="Saída"){L.push("## COMPARAÇÃO COM A VISTORIA DE ENTRADA");if(!ant)L.push("Não há vistoria de entrada registrada no app para comparar. Use as fotos da entrada (WhatsApp) como referência.");else if(!v.difs.length)L.push(`Vistoria de entrada de ${fmtD(ant.data)}: nenhum item piorou. Imóvel devolvido nas mesmas condições, ressalvado o desgaste natural.`);else L.push(`Itens que pioraram em relação à vistoria de entrada de ${fmtD(ant.data)} (desgaste além do uso normal é de responsabilidade do locatário, conforme o contrato):`,v.difs.map(x=>`- **${x.comodo} — ${x.item}:** ${x.antes} → ${x.depois}${x.obs?" ("+x.obs+")":""}`).join("\n"))}
-  L.push("## DECLARAÇÃO",v.tipo==="Entrada"?"O(s) LOCATÁRIO(S) declara(m) que vistoriou(aram) o imóvel, que ele se encontra nas condições descritas neste laudo e nas fotografias que o acompanham, e que este documento integra o Contrato de Locação como vistoria de entrada, devendo o imóvel ser devolvido nas mesmas condições, ressalvado o desgaste natural pelo uso normal.":"As partes declaram que o imóvel foi vistoriado na devolução das chaves e que seu estado é o descrito neste laudo e nas fotografias. Os danos apontados que excedam o desgaste natural serão de responsabilidade do(s) LOCATÁRIO(S), podendo ser compensados com a caução, nos termos do Contrato de Locação.");
+  L.push("## DECLARAÇÃO",v.tipo==="Entrada"?"O(s) LOCATÁRIO(S) declara(m) que vistoriou(aram) o imóvel, que ele se encontra nas condições descritas neste laudo e nas fotografias que o acompanham, e que este documento integra o Contrato de Locação como vistoria de entrada, devendo o imóvel ser devolvido nas mesmas condições, ressalvado o desgaste natural pelo uso normal (art. 23, inciso III, da Lei nº 8.245/91). Este laudo é a descrição minuciosa do estado do imóvel prevista no art. 22, inciso V, da mesma lei. Divergências podem ser apontadas por escrito em até 7 (sete) dias da entrega das chaves; sem apontamentos, o laudo é considerado aceito.":"As partes declaram que o imóvel foi vistoriado na devolução das chaves e que seu estado é o descrito neste laudo e nas fotografias. Os danos apontados que excedam o desgaste natural serão de responsabilidade do(s) LOCATÁRIO(S) (art. 23, incisos III e V, da Lei nº 8.245/91), podendo ser compensados com a caução, nos termos do Contrato de Locação, com devolução do saldo e demonstrativo dos descontos.");
   L.push(`> ${u&&u.cid||"São Paulo"}, ${dExt(v.data)}.`,`> ______________________________________________\n> **${v.resp||G.dados.nome||""}**\n> Locador / Procurador`,...String(v.inq||"").split(/\s*\/\s*|\s+e\s+/).filter(Boolean).map(n=>`> ______________________________________________\n> **${n}**\n> Locatário(a)`));
   return L.join("\n\n");
 }
@@ -1210,7 +1213,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02o";
+const APPV="2026-12-02p";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -1343,7 +1346,7 @@ function irCopy(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),modo=irModo(k),x=M[IR
 
 /* ---------- assinatura eletrônica ---------- */
 const ASS_FN=()=>SB_URL+"/functions/v1/assinar";
-const assPode=d=>!MBR()&&!!d&&/contrato|confiss|aditivo|distrato|termo|acordo/i.test(d.tipo+" "+d.nome);
+const assPode=d=>!MBR()&&!!d&&/contrato|confiss|aditivo|distrato|termo|acordo|vistoria/i.test(d.tipo+" "+d.nome);
 const assLink=t=>`${location.origin}/assinar.html#${t}`;
 const ASSP=["Locatário","Locador","Fiador","Devedor","Credor","Testemunha","Procurador"];
 const assCardP=(p,i)=>`<div class="card pc as"><div class="ph" style="align-items:center"><b>Pessoa ${i+1}</b><button class="x" type="button" data-a="assDel" aria-label="Remover pessoa">×</button></div>
