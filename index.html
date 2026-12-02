@@ -691,6 +691,10 @@ function drawRecibo(u,items,meta){
   c.fillText(`Pago em ${fmtD(meta.data)}${meta.forma?" via "+meta.forma:""}`,80,yy+4);
   drawSig(c);c.strokeStyle="#111";c.lineWidth=3;c.beginPath();c.moveTo(80,1180);c.lineTo(620,1180);c.stroke();
   c.fillStyle="#111";c.font=`700 34px ${F}`;const EMP=G.dados.empresa||"CS Locações";c.fillText(G.dados.nome||EMP,80,1228);c.fillStyle="#5d5d58";c.font=`400 26px ${F}`;c.fillText(G.dados.proc?`${EMP} · procurador: ${G.dados.proc}`:EMP,80,1268);
+  // rodapé da marca: discreto, centralizado
+  {const t1="Recibo feito com ",t2="Kitnô",t3="  ·  app.kitno.com.br";c.font=`500 22px ${F}`;const w1=c.measureText(t1).width,w3=c.measureText(t3).width;c.font=`800 22px ${F}`;const w2=c.measureText(t2).width;
+   const tw=30+w1+w2+w3,x0=(1080-tw)/2,y=1322;c.fillStyle="#ffe600";c.beginPath();if(c.roundRect)c.roundRect(x0,y-18,20,20,5);else c.rect(x0,y-18,20,20);c.fill();
+   c.fillStyle="#8a8a84";c.font=`500 22px ${F}`;c.fillText(t1,x0+30,y);c.fillStyle="#111";c.font=`800 22px ${F}`;c.fillText(t2,x0+30+w1,y);c.fillStyle="#8a8a84";c.font=`500 22px ${F}`;c.fillText(t3,x0+30+w1+w2,y)}
   return cv;
 }
 let rcv=null,rcInfo=null;
@@ -1106,7 +1110,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02c";
+const APPV="2026-12-02d";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["coraList","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel"]);

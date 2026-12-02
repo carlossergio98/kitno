@@ -21,12 +21,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);border-colo
 .btn:disabled{opacity:.6}.foto{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px;background:#fff}.foto img{max-width:100%;max-height:160px;border-radius:8px;display:block;margin-top:8px}
 .err{color:var(--late);font-weight:600}.okbox{text-align:center;padding:30px 10px}.okbox .big{font-size:56px}
 .req::after{content:" *";color:var(--late)}
+.feito{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--mute)}.feito a{color:var(--ink);font-weight:800;text-decoration:none}.feito i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--acc);margin-right:6px;vertical-align:-1px}
+.conv{margin-top:22px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left}.conv b{display:block;font-size:17px;margin-bottom:4px}.conv a{display:inline-block;margin-top:10px;padding:10px 16px;border-radius:12px;background:var(--acc);color:#111;font-weight:800;text-decoration:none;border:1.5px solid var(--ink)}
 </style>
 </head>
 <body>
 <main>
   <img class="logo" src="logo.png" alt="Kitnô">
   <div id="box"><p>Carregando…</p></div>
+  <p class="feito"><i></i>Cadastro feito com <a href="https://app.kitno.com.br" target="_blank" rel="noopener">Kitnô</a> · gestão de aluguel no celular</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script>
@@ -83,7 +86,7 @@ async function enviar(e){
     go.textContent="Enviando cadastro…";
     const d={pessoas,entrada:$("#entrada").value||"",pessoasCasa:$("#qtd").value||"",obs:$("#obs").value.trim().slice(0,1000),enviado:new Date().toISOString()};
     const{data,error}=await sb.rpc("enviar_cadastro",{t:token,d,f:fotos});if(error)throw error;if(!data||!data.ok)throw new Error((data&&data.erro)||"erro");
-    box.innerHTML=`<div class="okbox"><div class="big">✅</div><h1>Cadastro enviado!</h1><p>Recebemos seus dados e as fotos do documento. O proprietário vai conferir e preparar o contrato.</p><p class="hint">Pode fechar esta página.</p></div>`;window.scrollTo(0,0);
+    box.innerHTML=`<div class="okbox"><div class="big">✅</div><h1>Cadastro enviado!</h1><p>Recebemos seus dados e as fotos do documento. O proprietário vai conferir e preparar o contrato.</p><p class="hint">Pode fechar esta página.</p><div class="conv"><b>Você também aluga imóveis?</b>O Kitnô cuida de cobrança, recibo, contrato e Pix do aluguel pelo celular.<br><a href="https://app.kitno.com.br" target="_blank" rel="noopener">Conhecer o Kitnô</a></div></div>`;window.scrollTo(0,0);
   }catch(x){go.disabled=false;go.textContent="Enviar cadastro";err.textContent=/inválido|usado/i.test(String(x&&x.message))?"Este link já foi usado ou venceu. Peça um novo ao proprietário.":"Não deu para enviar. Confira a internet e tente de novo."}
 }
 sb.rpc("ver_convite",{t:token}).then(({data,error})=>{if(error)return fail("Sem conexão. Confira a internet e abra o link de novo.");if(!data||!data.ok)return fail("Este link já foi usado ou venceu. Peça um novo link ao proprietário.");form(data)},()=>fail("Sem conexão. Confira a internet e abra o link de novo."));
