@@ -843,7 +843,7 @@ function drawTermo(u,t,gap){gap=gap||0;
   if(t.sig&&SIGIMG){const s=Math.min((half-20)/SIGIMG.width,150/SIGIMG.height),w=SIGIMG.width*s,h=SIGIMG.height*s;c.drawImage(SIGIMG,X+(half-w)/2,y-h+10,w,h)}
   c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(X,y+20);c.lineTo(X+half,y+20);c.moveTo(x2,y+20);c.lineTo(R,y+20);c.stroke();
   c.fillStyle=INK;fit(nm,half,24,"800",T);c.fillText(nm,X,y+58);fit(inq,half,24,"800",T);c.fillText(inq,x2,y+58);
-  c.fillStyle=MUT;c.font=`500 19px ${T}`;c.fillText("Locador",X,y+88);c.fillText("Locatário",x2,y+88);
+  c.fillStyle=MUT;c.font=`500 19px ${T}`;c.fillText("Locatário",x2,y+88);if(L.procNome){fit("Locador, por procurador:",half,19,"500",T);c.fillText("Locador, por procurador:",X,y+88);c.fillStyle=INK;fit(L.procNome,half,19,"700",T);c.fillText(L.procNome,X,y+114)}else c.fillText("Locador",X,y+88);
   y+=150;
   const py=y;c.fillStyle="#efe9d6";for(let x=0;x<=W;x+=36){c.beginPath();c.arc(x,py,9,0,Math.PI*2);c.fill()}
   const H=py+88;c.fillStyle=INK;c.fillRect(0,py+18,W,70);
@@ -869,7 +869,7 @@ function genTermo(fm){
   const d=Object.fromEntries(new FormData(fm).entries());const u=unitById(fm.dataset.id);if(!u)return;
   const txt=String(d.txt||"").trim();if(txt.length<5){toast("Escreva o que foi combinado");return}
   const t={tit:(d.tit||"Termo de acordo").trim(),txt,valor:Math.max(0,+d.valor||0),dt:d.dt||TODAY,inq:(d.inq||"").trim(),cpf:(d.cpf||"").trim(),sig:!!d.sig,num:uid("T").slice(-6).toUpperCase()};
-  const md=`# ${t.tit.toUpperCase()}\n\n**Locador:** ${locOf(u).nome||G.dados.nome||G.dados.empresa||""}\n\n**Locatário:** ${t.inq||u.inq||""}${t.cpf?", CPF "+t.cpf:""}\n\n**Imóvel:** ${u.id}${u.end?" · "+u.end:""}${u.cid?", "+u.cid+"/"+(u.uf||"SP"):""}\n\n## O que foi combinado\n\n${txt.split(/\n+/).map(s=>s.trim()).filter(Boolean).join("\n\n")}${t.valor?`\n\n**Valor combinado:** ${brl(t.valor)} (${extenso(t.valor)}).`:""}\n\nAs partes declaram que leram e concordam com o combinado acima. Este termo complementa o contrato de locação e não altera o que não foi mencionado aqui.\n\n${u.cid||G.dados.cidade||"São Paulo"}, ${dExt(t.dt)}.\n\n\n_______________________________\nLocador\n\n\n_______________________________\nLocatário`;
+  const md=`# ${t.tit.toUpperCase()}\n\n**Locador:** ${locOf(u).nome||G.dados.nome||G.dados.empresa||""}\n\n**Locatário:** ${t.inq||u.inq||""}${t.cpf?", CPF "+t.cpf:""}\n\n**Imóvel:** ${u.id}${u.end?" · "+u.end:""}${u.cid?", "+u.cid+"/"+(u.uf||"SP"):""}\n\n## O que foi combinado\n\n${txt.split(/\n+/).map(s=>s.trim()).filter(Boolean).join("\n\n")}${t.valor?`\n\n**Valor combinado:** ${brl(t.valor)} (${extenso(t.valor)}).`:""}\n\nAs partes declaram que leram e concordam com o combinado acima. Este termo complementa o contrato de locação e não altera o que não foi mencionado aqui.\n\n${u.cid||G.dados.cidade||"São Paulo"}, ${dExt(t.dt)}.\n\n\n_______________________________\n${locOf(u).nome||G.dados.nome||""}\nLocador${locOf(u).procNome?", por procurador: "+locOf(u).procNome:""}\n\n\n_______________________________\n${t.inq||u.inq||""}\nLocatário`;
   const doc=saveGen(u.id,"Termo de acordo",`${t.tit} · ${u.id} · ${fmtD(t.dt)}`,md,{termo:t});cache();showTermo(doc.id);
 }
 function showTermo(docId){
@@ -1302,7 +1302,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-03a";
+const APPV="2026-12-03b";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
