@@ -260,6 +260,8 @@ header{flex:none}
 main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 
 
+/* ===== fila de lembretes ===== */
+.flcard{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid color-mix(in srgb,var(--acc) 70%,var(--line))}.flcard .btn{min-height:50px}
 /* ===== assinatura eletrônica ===== */
 .asl{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.asl li{display:grid;gap:6px;padding:10px;border-radius:12px;background:var(--plane)}
 .asl .chip{display:inline-flex;align-items:center;margin-top:4px}.asscard{border:1.5px solid color-mix(in srgb,var(--acc) 70%,var(--line))}
@@ -323,6 +325,7 @@ html[data-letra="g"] .tabs button,html[data-letra="gg"] .tabs button{font-size:1
   <section class="view" id="v-cobranca">
     <h2>Cobrança</h2>
     <div class="month"><button data-a="mv" data-v="-1" aria-label="Mês anterior">‹</button><strong class="mLabel"></strong><button data-a="mv" data-v="1" aria-label="Próximo mês">›</button></div>
+    <div id="filaBox"></div>
     <div class="chips" id="fCob"></div>
     <div id="cobList"></div>
   </section>
@@ -579,7 +582,7 @@ function renderImoveis(){
   $("#imList").innerHTML=L.length?Object.keys(g).sort().map(k=>`<div class="grp">${esc(k)} · ${esc(g[k][0].cid)} · ${g[k].length} un.</div><div class="list">${g[k].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<button class="row" data-a="open" data-v="${esc(u.id)}"><span class="t">${esc(u.id)} · ${esc(u.inq||u.st)}</span><span class="v">${brl(u.alu)}</span><span class="s">${esc(u.tipo)} · dia ${esc(u.dia||"—")}${LK.length>1?" · "+esc(locLbl(recK(u))):""}</span><span>${pillU(u,y,m)}</span></button>`).join("")}</div>`).join(""):`<p class="empty">${loaded?"Nenhum imóvel encontrado.":"Carregando…"}</p>`;
 }
 
-function renderCob(){
+function renderCob(){renderFila();
   const fs=["Pendentes","Atrasados","Pagos","Todos"];
   $("#fCob").innerHTML=fs.map(t=>`<button class="chip${t===fCob?" on":""}" data-a="fc" data-v="${t}">${t}</button>`).join("");
   const{y,m}=cur,k=mk(y,m);
@@ -1216,7 +1219,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-02q";
+const APPV="2026-12-02r";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -1346,6 +1349,29 @@ function irCsv(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),q=v=>`"${String(v??"")
 function irCopy(){const k=IRS.k,M=irAno(k,IRS.y,IRS.simpl),modo=irModo(k),x=M[IRS.aberto??(IRS.y===cur.y?cur.m:11)];
   const t=`Aluguel ${MES[x.i]}/${IRS.y} · ${locFull(k)}\n`+x.pag.map(p=>`- ${p.imv} ${p.nome}${p.cpf?" (CPF "+p.cpf+")":""}: R$ ${num(p.v)}`).join("\n")+`\nTotal recebido: R$ ${num(x.rend)}`+(x.ded?`\nDeduções: R$ ${num(x.ded)}`:"")+(modo==="pf"&&IRS.y>=2026?`\nImposto estimado: R$ ${num(x.pagar)}${x.pagar?" até "+fmtD(x.venc):""}`:"");
   navigator.clipboard.writeText(t).then(()=>toast("Resumo copiado"),()=>toast("Não foi possível copiar"))}
+
+/* ---------- fila de lembretes de um toque ---------- */
+const FLSKIP=new Set();let FL=null;
+function filaHoje(){const y=now.getFullYear(),m=now.getMonth(),out=[];
+  for(const u of units){if(u.st!=="Ocupado"||!u.inq||FLSKIP.has(u.id))continue;let p=null;
+    for(const d of [2,1,0]){const[yy,mm]=addM(mk(y,m),-d).split("-").map(Number);if(status(u,yy,mm-1)==="atrasado"){p={y:yy,m:mm-1,tipo:"atraso",dias:encargos(u,yy,mm-1).dias};break}}
+    if(!p){if(status(u,y,m)!=="aberto")continue;const dd=Math.round((vencD(u,y,m)-today)/864e5);if(dd<0||dd>3)continue;p={y,m,tipo:dd===0?"hoje":"antes",dd}}
+    p.k=mk(p.y,p.m);const last=(u.lemb||{})[p.k],ds=last?Math.round((today-new Date(last+"T00:00:00"))/864e5):99;
+    if(p.tipo==="atraso"?ds<3:p.tipo==="antes"?!!last:last===TODAY)continue;
+    out.push({u,...p})}
+  const o={atraso:0,hoje:1,antes:2};return out.sort((a,b)=>o[a.tipo]-o[b.tipo]||(b.dias||0)-(a.dias||0))}
+const flTxt=x=>x.tipo==="atraso"?`${x.dias} dia${x.dias===1?"":"s"} de atraso · ${mLbl(x.k)}`:x.tipo==="hoje"?"vence hoje":`vence em ${x.dd} dia${x.dd===1?"":"s"}`;
+function renderFila(){const b=$("#filaBox");if(!b)return;if(MBR()&&RO){b.innerHTML="";return}const L=filaHoje();
+  b.innerHTML=L.length?`<div class="card flcard"><div><b>📣 ${L.length} lembrete${L.length===1?"":"s"} para enviar hoje</b><br><span class="hint">${L.slice(0,3).map(x=>esc(first(x.u.inq))+" ("+flTxt(x)+")").join(" · ")}${L.length>3?" e mais "+(L.length-3):""}</span></div><button class="btn pri" data-a="fila">Enviar um por um</button></div>`:""}
+function openFila(){const L=filaHoje();if(!L.length){closeSheet();toast("Tudo enviado por hoje ✅");render();return}
+  const x=L[0],u=x.u,T=G.tpls,i=sugTpl(u,x.y,x.m),txt=fill(T[i]?T[i].txt:"",ctxU(u,x.y,x.m)),tem=digits(u.tel).length>=10;FL=x;
+  openSheet(`${head("Lembretes de hoje",`Faltam ${L.length}`)}<div class="card"><b>${esc(u.id)} · ${esc(u.inq)}</b><br><span class="pill p-${x.tipo==="atraso"?"atrasado":"aberto"}">${flTxt(x)}</span> <span class="hint">${esc(T[i]?T[i].nome:"")}</span></div>
+  <label class="lbl">Mensagem (pode editar)</label><textarea id="flMsg" rows="8">${esc(txt)}</textarea>
+  <div class="wrap">${tem?`<a class="btn pri" id="flWa" href="#" target="_blank" rel="noopener" style="flex:1;min-height:54px;font-size:17px">Enviar no WhatsApp</a>`:`<span class="hint">Sem telefone no cadastro deste inquilino.</span><button class="btn" data-a="copyEl" data-v="flMsg">Copiar mensagem</button>`}</div>
+  <div class="wrap"><button class="btn" data-a="flOk">Já enviei</button><button class="btn" data-a="flPular">Pular hoje</button></div>
+  <p class="hint">O WhatsApp abre com a mensagem pronta: é só tocar em enviar e voltar aqui. O próximo já aparece.</p>`,"fila");
+  const a=$("#flWa");if(a){const up=()=>{a.href=wa(u.tel,$("#flMsg").value)};up();$("#flMsg").addEventListener("input",up);a.addEventListener("click",()=>{up();setTimeout(()=>flMarca(true),700)})}}
+function flMarca(env){if(!FL)return;const u=FL.u;if(env){const l={...(u.lemb||{}),[FL.k]:TODAY};const ks=Object.keys(l).sort();while(ks.length>6)delete l[ks.shift()];u.lemb=l;saveDoc("imoveis",u);cache()}else FLSKIP.add(u.id);FL=null;openFila();renderFila()}
 
 /* ---------- assinatura eletrônica ---------- */
 const ASS_FN=()=>SB_URL+"/functions/v1/assinar";
@@ -1740,6 +1766,7 @@ function maisMenu(){const v=$("#v-mais");if(!v)return;v.classList.remove("sec");
   m.innerHTML=MAIS.map(([g,it])=>{const t=it.filter(([, , ,id])=>{const d=mDet(id),el=document.getElementById(id);return d&&(!el||mVis(el)||id==="resumo"||id==="lixo")}).map(([n,ic,sub,id,bd])=>{const b=bd&&$("#"+bd)?($("#"+bd).textContent.match(/\((\d+)/)||[])[1]:"";return`<button class="mTile" data-a="mAbrir" data-v="${id}"><span class="mi" aria-hidden="true">${ic}</span><b>${esc(n)}</b><small>${esc(sub)}</small>${b?`<span class="mb">${b}</span>`:""}</button>`}).join("");return t?`<p class="mGrp">${esc(g)}</p><div class="mGrid">${t}</div>`:""}).join("")+`<p class="mGrp">Sair</p><div class="mGrid"><button class="mTile sair" data-a="sair"><span class="mi" aria-hidden="true">🚪</span><b>Sair da conta</b></button></div>`}
 function maisGo(d){const v=$("#v-mais");if(!d||!v)return;v.querySelectorAll(":scope>details").forEach(x=>x.classList.toggle("mOn",x===d));d.open=true;v.classList.add("sec");$("#mBack").hidden=false;const s=d.querySelector("summary");$("#mTit").textContent=s?s.firstChild.textContent.trim():"";const mm=$("main");if(mm)mm.scrollTop=0}
 A.mAbrir=id=>{maisGo(mDet(id));if(id==="assBox")openAssLista()};
+A.fila=()=>openFila();A.flOk=()=>flMarca(true);A.flPular=()=>flMarca(false);
 A.assPedir=v=>openAssPedir(v);A.assAdd=()=>{const b=$("#asP");if(b)b.insertAdjacentHTML("beforeend",assCardP({papel:"Fiador"},b.querySelectorAll(".pc").length))};A.assDel=(v,t)=>t.closest(".pc").remove();
 A.assCopy=v=>navigator.clipboard.writeText(assLink(v)).then(()=>toast("Link copiado"),()=>toast("Não foi possível copiar"));A.assBaixar=v=>assBaixar(v);A.assCancel=(v,t)=>assCancel(v,t);
 A.mVoltar=()=>{maisMenu();const mm=$("main");if(mm)mm.scrollTop=0};
