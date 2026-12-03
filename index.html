@@ -1060,24 +1060,39 @@ function md2html(md){
   return String(md||"").split(/\n{2,}/).map(p=>{p=p.replace(/\s+$/,"");if(!p.trim())return"";
     if(p.startsWith("# "))return`<h1>${mdIn(p.slice(2))}</h1>`;if(p.startsWith("## "))return`<h4>${mdIn(p.slice(3))}</h4>`;
     if(p.startsWith("@@FOTOS:"))return`<div class="dfotos" data-p="${esc(p.slice(8))}"></div>`;
+    if(p.startsWith("@@DADOS:"))return`<p>${p.slice(8).split("|").map(x=>{const[k,v]=x.split("=");return`<b>${esc(k)}:</b> ${esc(v)}`}).join(" · ")}</p>`;
+    if(p.startsWith("@@RESUMO:")){const[b,r,u,t]=p.slice(9).split("|");return`<p>${esc(t)} itens: <span class="pill p-pago">${esc(b)} bom</span> <span class="pill p-aberto">${esc(r)} regular</span> <span class="pill p-atrasado">${esc(u)} ruim</span></p>`}
+    if(p.startsWith("@@ALERTA:")){const ls=p.slice(9).split("\n");return`<div class="card" style="border-left:4px solid var(--late)"><b>${mdIn(ls.shift())}</b><ul>${ls.map(l=>`<li>${mdIn(l.replace(/^- /,""))}</li>`).join("")}</ul></div>`}
+    if(p.startsWith("@@OK:"))return`<div class="card" style="border-left:4px solid var(--ok)"><b>${mdIn(p.slice(5))}</b></div>`;
     const L=p.split("\n");
     if(L.every(l=>l.startsWith(">")))return`<p class="sig">${L.map(l=>mdIn(l.replace(/^>\s?/,""))).join("<br>")}</p>`;
     if(L.every(l=>l.startsWith("- ")))return`<ul>${L.map(l=>`<li>${mdIn(l.slice(2))}</li>`).join("")}</ul>`;
     if(L.every(l=>l.trim().startsWith("|"))){const R=mdRows(L);return`<table><thead><tr>${R[0].map(c=>`<th>${mdIn(c)}</th>`).join("")}</tr></thead><tbody>${R.slice(1).map(r=>`<tr>${r.map(c=>`<td class="e-${esc(norm(c))}">${mdIn(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
     return`<p>${L.map(mdIn).join("<br>")}</p>`}).join("");
 }
-const inl=s=>String(s).split("**").map((t,i)=>i%2?{text:t,bold:true}:{text:t}).filter(x=>x.text);
+const pdfTx=s=>String(s).replace(/→/g,"»").replace(/[⚠✓●✔✅⚠️]\uFE0F?\s?/g,"");
+const inl=s=>pdfTx(s).split("**").map((t,i)=>i%2?{text:t,bold:true}:{text:t}).filter(x=>x.text);
 const COR={bom:"#d7efdd",regular:"#fdf0c4",ruim:"#f6d2cf"};
+const CORT={bom:"#1d6b35",regular:"#8a6100",ruim:"#a3261b"};
+const kBox=(t,v,fill,tc)=>({table:{widths:["*"],body:[[{stack:[{text:t.toUpperCase(),fontSize:7,bold:true,color:tc||"#6b6553",characterSpacing:1},{text:v||"—",fontSize:13,bold:true,color:tc?"#ffffff":"#121110",margin:[0,3,0,0]}],margin:[10,8,10,8]}]]},layout:{fillColor:()=>fill||"#ffffff",hLineWidth:()=>0,vLineWidth:()=>0}});
 function md2pdf(md,imgs){
-  const C=[];for(let p of String(md||"").split(/\n{2,}/)){p=p.replace(/\s+$/,"");if(!p.trim())continue;
+  const C=[];let sigs=[];const flush=()=>{for(let i=0;i<sigs.length;i+=2)C.push({columns:[sigs[i],sigs[i+1]||{text:""}],columnGap:28,margin:[0,22,0,0],unbreakable:true});sigs=[]};
+  for(let p of String(md||"").split(/\n{2,}/)){p=p.replace(/\s+$/,"");if(!p.trim())continue;
+    const L0=p.split("\n");if(L0.every(l=>l.startsWith(">"))&&/_{8,}/.test(p)){sigs.push({stack:L0.map(l=>l.replace(/^>\s?/,"")).map(l=>/^_{8,}/.test(l)?{canvas:[{type:"line",x1:0,y1:0,x2:220,y2:0,lineWidth:1,lineColor:"#121110"}],margin:[0,26,0,4]}:{text:inl(l),fontSize:/^\*\*/.test(l)?10.5:9,color:/^\*\*/.test(l)?"#121110":"#6b6553"})});continue}
+    if(sigs.length)flush();
+    if(p.startsWith("@@DADOS:")){const it=p.slice(8).split("|").map(x=>x.split("="));C.push({columns:it.map(([k,v])=>kBox(k,v)),columnGap:8,margin:[0,0,0,12]});continue}
+    if(p.startsWith("@@RESUMO:")){const[b,r,u,t]=p.slice(9).split("|").map(Number);C.push({columns:[kBox("Itens vistoriados",String(t),"#121110","#a8a391"),kBox("Bom",String(b),COR.bom),kBox("Regular",String(r),COR.regular),kBox("Ruim",String(u),COR.ruim)],columnGap:8,margin:[0,0,0,14]});continue}
+    if(p.startsWith("@@ALERTA:")){const ls=p.slice(9).split("\n").filter(Boolean),tit=ls.shift();C.push({table:{widths:["*"],body:[[{stack:[{text:pdfTx(tit),bold:true,fontSize:11,color:"#a3261b",margin:[0,0,0,6]},...ls.map(l=>({text:inl(l.replace(/^- /,"• ")),margin:[0,0,0,3]}))],margin:[12,10,12,8]}]]},layout:{fillColor:()=>"#fbe3e0",hLineWidth:()=>0,vLineWidth:(i)=>i===0?4:0,vLineColor:()=>"#a3261b"},margin:[0,0,0,12]});continue}
+    if(p.startsWith("@@OK:")){C.push({table:{widths:["*"],body:[[{text:inl(p.slice(5)),margin:[12,10,12,10],color:"#1d6b35",bold:true}]]},layout:{fillColor:()=>"#d7efdd",hLineWidth:()=>0,vLineWidth:(i)=>i===0?4:0,vLineColor:()=>"#1d6b35"},margin:[0,0,0,12]});continue}
     if(p.startsWith("# ")){C.push({text:inl(p.slice(2)),style:"h1"});continue}
-    if(p.startsWith("## ")){C.push({columns:[{canvas:[{type:"rect",x:0,y:2,w:4,h:12,r:2,color:"#F2B705"}],width:10},{text:inl(p.slice(3)),style:"h2",margin:[0,0,0,0]}],margin:[0,12,0,6]});continue}
-    if(p.startsWith("@@FOTOS:")){const ps=p.slice(8).split("|").filter(x=>imgs[x]);for(let i=0;i<ps.length;i+=2)C.push({columns:ps.slice(i,i+2).map(x=>({image:imgs[x],fit:[230,230]})),columnGap:12,margin:[0,4,0,4]});continue}
+    if(p.startsWith("## ")){C.push({_h2:1,columns:[{canvas:[{type:"rect",x:0,y:2,w:4,h:12,r:2,color:"#F2B705"}],width:10},{text:inl(p.slice(3)),style:"h2",margin:[0,0,0,0]}],margin:[0,12,0,6]});continue}
+    if(p.startsWith("@@FOTOS:")){const ps=p.slice(8).split("|").filter(x=>imgs[x]);for(let i=0;i<ps.length;i+=3){const row=ps.slice(i,i+3).map(x=>({image:imgs[x],fit:[150,150],alignment:"center"}));while(row.length<3)row.push({text:""});C.push({columns:row,columnGap:10,margin:[0,4,0,6]})}continue}
     const L=p.split("\n");
     if(L.every(l=>l.startsWith(">"))){C.push({stack:L.map(l=>({text:inl(l.replace(/^>\s?/,""))})),alignment:"center",margin:[0,16,0,4],unbreakable:true});continue}
     if(L.every(l=>l.startsWith("- "))){C.push({ul:L.map(l=>({text:inl(l.slice(2))})),margin:[0,0,0,8]});continue}
-    if(L.every(l=>l.trim().startsWith("|"))){const R=mdRows(L);C.push({table:{headerRows:1,widths:R[0].length===3?["*",64,"*"]:R[0].map(()=>"*"),body:R.map((r,i)=>r.map(c=>({text:inl(c),bold:i===0,color:i===0?"#ffffff":"#111111",fillColor:i===0?"#111110":(COR[norm(c)]||null)})))},layout:"lightHorizontalLines",margin:[0,0,0,8]});continue}
+    if(L.every(l=>l.trim().startsWith("|"))){const R=mdRows(L);C.push({table:{headerRows:1,widths:R[0].length===3?["*",70,"*"]:R[0].map(()=>"*"),body:R.map((r,i)=>r.map(c=>{const k=norm(c),e=i>0&&COR[k];return{text:e?c:inl(c),bold:i===0||!!e,fontSize:i===0?8.5:10,color:i===0?"#ffffff":e?CORT[k]:"#1d1b16",fillColor:i===0?"#121110":(e?COR[k]:null),margin:[6,5,6,5]}}))},layout:{hLineWidth:(i,n)=>i===0||i===n.table.body.length?0:0.6,vLineWidth:()=>0,hLineColor:()=>"#e3ddcb"},margin:[0,0,0,10],dontBreakRows:true,keepWithHeaderRows:1});if(R.length<=16){const t=C.pop(),h=C[C.length-1];if(h&&h._h2){C.pop();C.push({stack:[h,t],unbreakable:true})}else C.push({stack:[t],unbreakable:true})}continue}
     C.push({text:L.flatMap((l,i)=>[...(i?[{text:"\n"}]:[]),...inl(l)]),margin:[0,0,0,8],alignment:"justify"})}
+  if(sigs.length)flush();
   return C;
 }
 /* PDF dos documentos no estilo Kitnô (papel creme, cartão amarelo, rodapé preto) */
@@ -1251,11 +1266,15 @@ async function viFotos(inp){
 const difsVist=(ant,cur)=>{if(!ant)return[];const M={};(ant.comodos||[]).forEach(c=>(c.itens||[]).forEach(i=>M[norm(c.nome)+"|"+norm(i.item)]=i));const o=[];cur.forEach(c=>c.itens.forEach(i=>{const a=M[norm(c.nome)+"|"+norm(i.item)];if(a&&RANK[a.estado]&&RANK[i.estado]&&RANK[i.estado]<RANK[a.estado])o.push({comodo:c.nome,item:i.item,antes:a.estado,depois:i.estado,obs:i.obs||""})}));return o};
 const cel=s=>String(s||" ").replace(/\|/g,"/").replace(/\n/g," ");
 function laudoMd(v,ant,u){
-  const L=[`# LAUDO DE VISTORIA DE ${v.tipo.toUpperCase()}`,[`**Imóvel:** ${v.imv}${u?" — "+endCompleto(u):""}`,`**Locatário(s):** ${v.inq||"—"}`,`**Data da vistoria:** ${fmtD(v.data)} · **Responsável:** ${v.resp||"—"}`,v.le||v.la?`**Leituras:** energia ${v.le||"—"} · água ${v.la||"—"}`:"",v.chaves?`**Chaves:** ${v.chaves}`:""].filter(Boolean).join("\n"),
+  const its=v.comodos.flatMap(c=>c.itens).filter(i=>i.estado!=="N/A"),nb=its.filter(i=>i.estado==="Bom").length,nr=its.filter(i=>i.estado==="Regular").length,nu=its.filter(i=>i.estado==="Ruim").length;
+  const L=[`# LAUDO DE VISTORIA DE ${v.tipo.toUpperCase()}`,`@@DADOS:Vistoria=${fmtD(v.data)}|Energia=${cel(v.le||"—")}|Água=${cel(v.la||"—")}|Chaves=${cel(v.chaves||"—")}`,
+    `**Responsável:** ${v.resp||"—"} · **Locatário(s):** ${v.inq||"—"}`,`@@RESUMO:${nb}|${nr}|${nu}|${its.length}`,
     "Estados: **Bom** (sem defeitos), **Regular** (desgaste ou pequeno defeito), **Ruim** (dano, quebra ou não funciona)."];
+  if(v.tipo==="Saída"&&ant&&v.difs.length)L.push(`@@ALERTA:⚠ ${v.difs.length} ${v.difs.length>1?"itens pioraram":"item piorou"} desde a entrada (${fmtD(ant.data)})\n`+v.difs.map(x=>`- **${x.comodo} — ${x.item}:** ${x.antes} → ${x.depois}${x.obs?" ("+x.obs+")":""}`).join("\n"));
+  else if(v.tipo==="Saída"&&ant)L.push(`@@OK:✓ Nenhum item piorou desde a vistoria de entrada de ${fmtD(ant.data)}.`);
   v.comodos.forEach(c=>{L.push("## "+String(c.nome||"Cômodo").toUpperCase());const it=c.itens.filter(i=>i.estado!=="N/A");if(it.length)L.push(["| Item | Estado | Observação |",...it.map(i=>`| ${cel(i.item)} | ${cel(i.estado)} | ${cel(i.obs)} |`)].join("\n"));if(c.obs)L.push("**Observações:** "+c.obs);if(c.fotos.length)L.push("@@FOTOS:"+c.fotos.slice(0,12).join("|"))});
   if(v.obs)L.push("## OBSERVAÇÕES GERAIS",v.obs);
-  if(v.tipo==="Saída"){L.push("## COMPARAÇÃO COM A VISTORIA DE ENTRADA");if(!ant)L.push("Não há vistoria de entrada registrada no app para comparar. Use as fotos da entrada (WhatsApp) como referência.");else if(!v.difs.length)L.push(`Vistoria de entrada de ${fmtD(ant.data)}: nenhum item piorou. Imóvel devolvido nas mesmas condições, ressalvado o desgaste natural.`);else L.push(`Itens que pioraram em relação à vistoria de entrada de ${fmtD(ant.data)} (desgaste além do uso normal é de responsabilidade do locatário, conforme o contrato):`,v.difs.map(x=>`- **${x.comodo} — ${x.item}:** ${x.antes} → ${x.depois}${x.obs?" ("+x.obs+")":""}`).join("\n"))}
+  if(v.tipo==="Saída"&&!ant){L.push("## COMPARAÇÃO COM A VISTORIA DE ENTRADA");if(!ant)L.push("Não há vistoria de entrada registrada no app para comparar. Use as fotos da entrada (WhatsApp) como referência.");else if(!v.difs.length)L.push(`Vistoria de entrada de ${fmtD(ant.data)}: nenhum item piorou. Imóvel devolvido nas mesmas condições, ressalvado o desgaste natural.`);else L.push(`Itens que pioraram em relação à vistoria de entrada de ${fmtD(ant.data)} (desgaste além do uso normal é de responsabilidade do locatário, conforme o contrato):`,v.difs.map(x=>`- **${x.comodo} — ${x.item}:** ${x.antes} → ${x.depois}${x.obs?" ("+x.obs+")":""}`).join("\n"))}
   L.push("## DECLARAÇÃO",v.tipo==="Entrada"?"O(s) LOCATÁRIO(S) declara(m) que vistoriou(aram) o imóvel, que ele se encontra nas condições descritas neste laudo e nas fotografias que o acompanham, e que este documento integra o Contrato de Locação como vistoria de entrada, devendo o imóvel ser devolvido nas mesmas condições, ressalvado o desgaste natural pelo uso normal (art. 23, inciso III, da Lei nº 8.245/91). Este laudo é a descrição minuciosa do estado do imóvel prevista no art. 22, inciso V, da mesma lei. Divergências podem ser apontadas por escrito em até 7 (sete) dias da entrega das chaves; sem apontamentos, o laudo é considerado aceito.":"As partes declaram que o imóvel foi vistoriado na devolução das chaves e que seu estado é o descrito neste laudo e nas fotografias. Os danos apontados que excedam o desgaste natural serão de responsabilidade do(s) LOCATÁRIO(S) (art. 23, incisos III e V, da Lei nº 8.245/91), podendo ser compensados com a caução, nos termos do Contrato de Locação, com devolução do saldo e demonstrativo dos descontos.");
   L.push(`> ${u&&u.cid||"São Paulo"}, ${dExt(v.data)}.`,`> ______________________________________________\n> **${v.resp||G.dados.nome||""}**\n> Locador / Procurador`,...String(v.inq||"").split(/\s*\/\s*|\s+e\s+/).filter(Boolean).map(n=>`> ______________________________________________\n> **${n}**\n> Locatário(a)`));
   return L.join("\n\n");
@@ -1336,7 +1355,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-03f";
+const APPV="2026-12-03g";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
