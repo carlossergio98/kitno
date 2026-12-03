@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitnô</title>
-<meta name="theme-color" content="#121110">
-<script>try{var t=localStorage.getItem("kn_tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;var l=localStorage.getItem("kn_letra");if(l)document.documentElement.dataset.letra=l}catch(e){}</script>
+<meta name="theme-color" content="#F4F1E6">
+<script>try{var t=localStorage.getItem("kn_tema")||"light";if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;var l=localStorage.getItem("kn_letra");if(l)document.documentElement.dataset.letra=l}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -594,9 +594,9 @@ function renderCob(){renderFila();
     return`<div class="row s-${s}"><button class="t" data-a="open" data-v="${esc(u.id)}" style="border:0;background:none;padding:0;text-align:left">${esc(u.id)} · ${esc(u.inq)}</button><span class="v">${brl(e?e.total:(pv||u.alu))}</span><span class="s">dia ${esc(u.dia||"—")} · ${pillU(u,y,m)}${e&&e.multa?` +${brl(e.multa+e.juros)}`:""}</span><span class="acts">${s==="pago"?`<button class="btn sm pri" data-a="reciboM" data-v="${esc(u.id)}">Recibo</button><button class="btn sm" data-a="undo" data-v="${esc(u.id)}">Desfazer</button>`:`<button class="btn sm" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button><button class="btn sm pri" data-a="pagar" data-v="${esc(u.id)}">Pago</button>`}</span></div>`}).join("")}</div>`:`<p class="empty">Nada aqui neste mês.</p>`;
 }
 
-function temaApply(){const t=lsRaw("kn_tema")||"auto",r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
+function temaApply(){const t=lsRaw("kn_tema")||"light",r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
   const dk=t==="dark"||(t==="auto"&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dk?"#121110":"#F4F1E6";
-  const b=$("#temaBox");if(b)b.innerHTML=[["auto","Automático"],["light","Claro"],["dark","Escuro"]].map(([v,l])=>`<button class="chip${v===t?" on":""}" data-a="tema" data-v="${v}">${l}</button>`).join("");requestAnimationFrame(fitK)}
+  const b=$("#temaBox");if(b)b.innerHTML=[["light","Claro (padrão)"],["dark","Escuro"],["auto","Igual ao celular"]].map(([v,l])=>`<button class="chip${v===t?" on":""}" data-a="tema" data-v="${v}">${l}</button>`).join("");requestAnimationFrame(fitK)}
 function fitK(){document.querySelectorAll(".kpi b").forEach(b=>{b.style.fontSize="";if(!b.clientWidth)return;let f=parseFloat(getComputedStyle(b).fontSize)||22;while(b.scrollWidth>b.clientWidth&&f>10){f-=.5;b.style.fontSize=f+"px"}})}
 addEventListener("resize",()=>requestAnimationFrame(fitK));
 function renderCaixa(){
@@ -1361,7 +1361,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-03h";
+const APPV="2026-12-03i";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -1894,7 +1894,7 @@ try{new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(linkLabels,30)}
 A.irOpen=()=>{IRS.aberto=null;openIR()};A.irMes=v=>{IRS.aberto=IRS.aberto===+v?null:+v;renderIR()};A.irCsv=()=>irCsv();A.irCopy=()=>irCopy();
 A.gOkEntrar=()=>{const m=$("#gOk").dataset.mail||"";setGate("login");$("#fLogin [name=email]").value=m;$("#fLogin [name=senha]").focus()};
 A.gOkReenviar=async()=>{const m=$("#gOk").dataset.mail;try{const{error}=await sb.auth.resend({type:"signup",email:m,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?"Espere um minuto e tente de novo":"E-mail reenviado")}catch(e){toast("Não deu para reenviar agora")}};
-A.tema=v=>{try{if(v==="auto")localStorage.removeItem("kn_tema");else localStorage.setItem("kn_tema",v)}catch(e){}temaApply();toast(v==="light"?"Modo claro ligado":v==="dark"?"Modo escuro ligado":"Seguindo o modo do celular")};
+A.tema=v=>{try{localStorage.setItem("kn_tema",v)}catch(e){}temaApply();toast(v==="light"?"Modo claro ligado":v==="dark"?"Modo escuro ligado":"Seguindo o modo do celular")};
 
 /* ---------- Mais em blocos ---------- */
 const MAIS=[
