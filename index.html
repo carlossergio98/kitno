@@ -372,6 +372,15 @@ nav.tabs button.on svg{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 .sem{display:flex;gap:5px;align-items:center;margin-top:8px}.sem i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;border:1.5px solid var(--line);color:var(--mute);background:var(--plane)}
 .sem i.ok{background:var(--in);border-color:var(--in);color:#fff}.sem i.hj{border-color:#121110;box-shadow:0 0 0 2px var(--acc)}.sem small{font-size:12px;color:var(--mute);margin-left:4px}
 .hello{align-items:flex-start}
+
+/* primeiros passos: lista curta com barra, some quando termina */
+.pp{background:var(--plane);border:1.5px solid #121110;border-radius:20px;padding:14px;margin:12px 0;box-shadow:0 4px 0 #121110}
+.pp .pt{display:flex;justify-content:space-between;align-items:center;gap:10px}.pp .pt b{font-size:17px;font-family:var(--num)}.pp .pt button{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:6px}
+.pp .pb{height:10px;border-radius:99px;background:var(--line);margin:10px 0 8px;overflow:hidden}.pp .pb i{display:block;height:100%;border-radius:99px;background:var(--in);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pp .ps{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;font:inherit;color:var(--ink);padding:9px 2px;border-top:1px solid var(--line);font-weight:700;font-size:15px}
+.pp .ps i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.pp .ps.ok{color:var(--mute);font-weight:600}.pp .ps.ok i{background:var(--in);border-color:var(--in)}
+.pp .ps.prox i{border-color:#121110;box-shadow:0 0 0 3px var(--acc)}.pp .ps span{margin-left:auto;white-space:nowrap;flex:none;font-size:13px;color:var(--mute);font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -393,6 +402,7 @@ nav.tabs button.on svg{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
       <div class="split" id="hSplit"></div>
     </div>
     <div id="next"></div>
+    <div id="pp"></div>
     <h3>Precisa de atenção</h3>
     <div id="alerts"></div>
     <div class="legend"><span><i style="background:var(--acc)"></i>ação principal</span><span><i style="background:var(--in)"></i>dinheiro que entrou</span><span><i style="background:#f59e0b"></i>em aberto</span><span><i style="background:var(--out)"></i>atraso e saída</span></div>
@@ -634,6 +644,11 @@ function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo){c
 function conta(el,to,fmt){if(!el)return;const de=+el.dataset.n||0;el.dataset.n=to;let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
   if(rm||de===to||!loaded||document.hidden){el.textContent=fmt(to);return}const t0=performance.now(),D=650;cancelAnimationFrame(el._r);
   const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(k<1?de+(to-de)*e:to);if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
+/* primeiros passos: leva a pessoa nova até o primeiro recibo (o momento em que o app "se paga") */
+function primeirosPassos(){const e=$("#pp");if(!e)return;if(!loaded||lsGet("kn_pp_x")){e.innerHTML="";return}
+  const P=[["Cadastrar o primeiro imóvel",units.length>0,"edit|"],["Colocar o inquilino",units.some(u=>u.st==="Ocupado"&&u.inq),"tab|imoveis"],["Registrar o primeiro pagamento",lanc.some(l=>l.tipo==="E"),"tab|cobranca"],["Gerar um contrato ou vistoria",docsG.length>0||vist.length>0,"tab|imoveis"],["Ligar o aviso de vencimento",NOTI.st==="ligado"||NOTI.st==="semsuporte","nVer|"]];
+  const n=P.filter(p=>p[1]).length;if(n===P.length){e.innerHTML="";return}const px=P.findIndex(p=>!p[1]);
+  e.innerHTML=`<div class="pp"><div class="pt"><b>Primeiros passos · ${n} de ${P.length}</b><button data-a="ppX" aria-label="Esconder primeiros passos">Esconder</button></div><div class="pb"><i style="width:${Math.round(n/P.length*100)}%"></i></div>${P.map(([t,ok,act],i)=>ok?`<div class="ps ok"><i>✓</i><s>${t}</s></div>`:`<button class="ps${i===px?" prox":""}" data-a="nextGo" data-v="${act}"><i></i>${t}<span>${i===px?"fazer agora ›":""}</span></button>`).join("")}</div>`}
 function semana(){const ds=new Set(lsGet("kn_dias")||[]),L="DSTQQSS";let h="",ok=0;for(let i=6;i>=0;i--){const d=addDays(TODAY,-i),on=ds.has(d);if(on)ok++;const[y,m,dd]=d.split("-").map(Number);h+=`<i class="${on?"ok":""}${i===0?" hj":""}">${on?"✓":L[new Date(y,m-1,dd).getDay()]}</i>`}
   return`<div class="sem" title="Dias desta semana sem pendência urgente">${h}<small>${ok} de 7 dias em dia</small></div>`}
 function homeExtras(al,c,rec,prev){
@@ -642,6 +657,7 @@ function homeExtras(al,c,rec,prev){
   $("#hello").innerHTML=`<div><h2>${saud()}${nm?", "+esc(nm):""}</h2><p>${!loaded?"Carregando…":urg.length?`${urg.length} ${urg.length>1?"coisas pedem":"coisa pede"} sua atenção`:"Tudo sob controle por aqui"}</p>${loaded&&isCur?semana():""}</div>${n>1?`<span class="streak" title="Dias seguidos sem pendência urgente">🔥 ${n} dias em dia</span>`:""}`;
   $("#hPct").textContent=prev?pct+"%":"–";$("#hRing").style.setProperty("--p",pct);$("#hero").classList.toggle("full",pct>=100);
   $("#bInicio").textContent=urg.length?String(urg.length):"";if(loaded&&isCur)setBadge(urg.length);$("#bCob").textContent=c.atrasado?String(c.atrasado):"";
+  primeirosPassos();
   const nx=$("#next");if(!loaded){nx.innerHTML="";nx.className="";return}
   const a=al.find(x=>x.k==="new")||al.find(x=>x.k==="late")||al.find(x=>x.k==="warn");
   if(a){const m=(a.b||"").match(/data-a="([^"]+)"(?: data-v="([^"]*)")?/),act=m?`${m[1]}|${m[2]||""}`:a.u?`open|${a.u.id}`:"";
@@ -1528,12 +1544,12 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04o";
+const APPV="2026-12-04p";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
-const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
+const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","ppX","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
 async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync("Consulta · casas liberadas para você")}
 /* índices */
 const IDX_FN=()=>SB_URL+"/functions/v1/indices";
@@ -1990,7 +2006,7 @@ const A={
   undo:v=>{const u=unitById(v);const k=mk(cur.y,cur.m);const pg={...(u.pg||{})};delete pg[k];u.pg=pg;saveDoc("imoveis",u);render();toast("Marcação desfeita (o lançamento no caixa continua — exclua lá se precisar)")},
   reciboM:v=>{const k=mk(cur.y,cur.m);const l=lanc.find(x=>x.imv===v&&x.ref===k&&x.tipo==="E"&&x.cat==="Aluguel");if(l)openRecibo(l.comp||l.id);else openPagar(v)},
   recibo:v=>openRecibo(v),rCopy:()=>copyRecibo(),rSave:()=>saveRecibo(),
-  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),cauEd:v=>openCau(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
+  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),ppX:()=>{lsSet("kn_pp_x",1);primeirosPassos();toast("Primeiros passos escondidos")},cauEd:v=>openCau(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
   reparo:v=>openLanc("",{tipo:"S",imv:v,cat:G.listas.cat[0]}),
   restore:v=>restore(v),
   reaj:v=>confirmReaj(v),reajok:v=>applyReaj(v),
