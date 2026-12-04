@@ -1351,21 +1351,25 @@ function extrairDoc(txt){
   const mesmo=x=>cpf&&digits(x)===digits(cpf);let rg="";
   const rot=t.match(/(?:DOC(?:UMENTO)?\.?\s*(?:DE\s+)?IDENTIDADE[^\d\n]{0,40}\n?|REGISTRO\s+GERAL(?!\s*[-–\/]?\s*CPF)[^\d]{0,25}|\bR\.?\s?G\.?\s*(?:N[ºO°.]*)?[:\s]{1,3}|N[ºO°.]*\s+DO\s+RG[^\d]{0,10})(\d[\d.\s]{4,13}\d\s?-?\s?[\dxX]?)/i);
   if(rot&&!mesmo(rot[1]))rg=rot[1];
-  if(!rg){const livre=[...t.matchAll(/\b\d{1,2}\.\d{3}\.\d{3}\s?-?\s?[\dxX]\b/g)].map(m=>m[0]).find(x=>!mesmo(x));if(livre)rg=livre}
+  if(!rg){const livre=[...t.matchAll(/(?:^|[^\d.])(\d{1,2}\.\d{3}\.\d{3}(?:\s?-\s?[\dxX]{1,2})?)(?![\d.])/gm)].map(m=>m[1]).find(x=>!mesmo(x)&&!cpfValido(x));if(livre)rg=livre}
   if(rg)out.rg=rg.replace(/\s/g,"").toUpperCase();
   // identidade nova (CIN): o número do documento É o CPF
   else if(cpf&&cin)out.rg=out.cpf;
   // nascimento: data depois do rótulo; senão a data mais antiga que faça sentido
   const iso=x=>{const m=String(x).match(/(\d{2})[\/.\-\s](\d{2})[\/.\-\s](\d{4})/);if(!m)return"";const[_,d,mo,y]=m;if(+d<1||+d>31||+mo<1||+mo>12||+y<1900||+y>+TODAY.slice(0,4))return"";return`${y}-${mo}-${d}`};
-  const nr=t.match(/(?:NASC[A-Z]*|DATE OF BIRTH|BIRTH)[^\d]{0,70}(\d{2}[\/.\-\s]\d{2}[\/.\-\s]\d{4})/i);let nasc=nr?iso(nr[1]):"";
+  const nr=t.match(/(?:DATA[^\n\d]{0,25}NASC[A-Z]*|\bNASC\.?(?![A-Z])|DATE OF BIRTH)[^\d]{0,70}(\d{2}[\/.\-\s]\d{2}[\/.\-\s]\d{4})/i);let nasc=nr?iso(nr[1]):"";
   if(!nasc){const lim=`${+TODAY.slice(0,4)-12}-12-31`,ds=[...t.matchAll(/\b\d{2}[\/.\-]\d{2}[\/.\-]\d{4}\b/g)].map(m=>iso(m[0])).filter(x=>x&&x<=lim).sort();if(ds.length)nasc=ds[0]}
   if(nasc)out.nasc=nasc;
   // nome: na linha do rótulo "NOME" (ou "Nome / Name", "NOME E SOBRENOME") ou na linha logo abaixo; nunca filiação
-  const ROT=/\b(NOME|NAME|SOBRENOME|SURNAME|SOCIAL|CIVIL|COMPLETO|FILIA[CÇ][AÃ]O|PAI|M[AÃ]E|NATURALIDADE|NACIONALIDADE|NASCIMENTO|VALIDADE|REGISTRO|GERAL|CPF|DOC|IDENTIDADE|ASSINATURA|EXPEDI[CÇ][AÃ]O|HABILITA[CÇ][AÃ]O|CATEGORIA|REP[UÚ]BLICA|FEDERATIVA|BRASIL|ESTADO|SECRETARIA|MINIST[EÉ]RIO|CARTEIRA|NACIONAL|V[AÁ]LIDA|TERRIT[OÓ]RIO|DATA|LOCAL|EMISSOR|[OÓ]RG[AÃ]O|PERMISS[AÃ]O|ACC)\b/i;
+  const ROT=/\b(NOME|NAME|SOBRENOME|SURNAME|SOCIAL|CIVIL|COMPLETO|FILIA[CÇ][AÃ]O|PAI|M[AÃ]E|NATURALIDADE|NACIONALIDADE|VALIDADE|REGISTRO|GERAL|CPF|DOC|IDENTIDADE|ASSINATURA|EXPEDI[CÇ][AÃ]O|HABILITA[CÇ][AÃ]O|CATEGORIA|REP[UÚ]BLICA|FEDERATIVA|BRASIL|ESTADO|SECRETARIA|MINIST[EÉ]RIO|CARTEIRA|NACIONAL|V[AÁ]LIDA|TERRIT[OÓ]RIO|DATA|LOCAL|EMISSOR|[OÓ]RG[AÃ]O|PERMISS[AÃ]O|ACC|INSTITUTO|IDENTIFICA[CÇ][AÃ]O|PLASTIFICAR|PROIBIDO|POLEGAR|DIREITO|TITULAR|DIRETOR|SEGURAN[CÇ]A|P[UÚ]BLICA|LEI)\b/i;
   // o nome é o trecho de letras antes do primeiro número (na CNH a data da 1ª habilitação vem na mesma linha)
   const ehNome=x=>{const v=String(x||"").split(/\d/)[0].replace(/[^A-Za-zÀ-ú' ]/g," ").replace(/\s+/g," ").trim(),p=v.split(" ").filter(w=>w.length>1);return p.length>=2&&v.length>=6&&v.length<=70&&!ROT.test(v)?v:""};
   const iN=linhas.findIndex(l=>/\bNOME\b/i.test(l)&&!/PAI|M[AÃ]E|FILIA|SOCIAL/i.test(l));
   if(iN>=0){const resto=linhas[iN].replace(/^.*?\bNOME\b(\s*E\s*SOBRENOME)?(\s*\/\s*(NAME|SURNAME)(\s+AND\s+SURNAME)?)?[\s:.\-–]*/i,"");const nome=ehNome(resto)||ehNome(linhas[iN+1])||ehNome(linhas[iN+2]);if(nome)out.nome=nomeProprio(nome)}
+  // RG antigo: o rótulo "NOME" é miúdo e some na leitura. O nome é a 1ª linha só de letras maiúsculas; pai e mãe vêm depois.
+  if(!out.nome&&!cnh&&!cin){const l=linhas.find(l=>{if(/\d/.test(l)||l!==l.toUpperCase())return false;const v=ehNome(l);return v&&v.length>=10&&v.replace(/ /g,"").length>=l.replace(/\s/g,"").length*.9});if(l)out.nome=nomeProprio(ehNome(l))}
+  // órgão pelo cabeçalho do RG antigo: "ESTADO DA BAHIA / SECRETARIA DA SEGURANÇA PÚBLICA" = SSP/BA
+  if(!out.org&&/SEGURAN[CÇ]A\s+P[UÚ]BLICA/i.test(t)){const UFN={"MATO GROSSO DO SUL":"MS","RIO GRANDE DO NORTE":"RN","RIO GRANDE DO SUL":"RS","RIO DE JANEIRO":"RJ","ESPIRITO SANTO":"ES","SANTA CATARINA":"SC","MATO GROSSO":"MT","MINAS GERAIS":"MG","PERNAMBUCO":"PE","SAO PAULO":"SP","TOCANTINS":"TO","AMAZONAS":"AM","MARANHAO":"MA","RONDONIA":"RO","ALAGOAS":"AL","PARAIBA":"PB","RORAIMA":"RR","SERGIPE":"SE","PARANA":"PR","AMAPA":"AP","BAHIA":"BA","CEARA":"CE","GOIAS":"GO","PIAUI":"PI","ACRE":"AC","PARA":"PA"},S=T.normalize("NFD").replace(/[\u0300-\u036f]/g,""),n=Object.keys(UFN).find(n=>new RegExp("ESTADO\\s+D[AEO]\\s+"+n+"(?![A-Z])").test(S));if(n)out.org="SSP/"+UFN[n]}
   if(/NACIONALIDADE[^\n]*\n?\s*BRASILEIR|BRA\b|REP[ÚU]BLICA FEDERATIVA DO BRASIL/i.test(t))out.nac="Brasileira";
   return out;
 }
@@ -1395,8 +1399,8 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04c";
-async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
+const APPV="2026-12-04d";
+async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
