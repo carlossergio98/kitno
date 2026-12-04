@@ -338,6 +338,40 @@ button.kpi{box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 14%,transparent);tran
 .badge:not(:empty){animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
 nav.tabs button.on svg{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 @media (prefers-reduced-motion:reduce){.view.on>*,.badge:not(:empty),nav.tabs button.on svg{animation:none}.ring,button.kpi{transition:none}}
+
+/* ===== Vida 3: o mesmo tratamento no app inteiro ===== */
+/* listas viram cartões com a cor da situação na lateral */
+#imList .row,#cobList .row{background:var(--plane);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:12px 12px 12px 12px;margin:8px 0;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 9%,transparent);transition:transform .07s ease}
+#imList .row:active{transform:scale(.985)}
+#imList .row.s-pago,#cobList .row.s-pago{border-left-color:var(--in)}
+#imList .row.s-aberto,#cobList .row.s-aberto{border-left-color:#f59e0b}
+#imList .row.s-atrasado,#cobList .row.s-atrasado,#imList .row.s-acordo,#cobList .row.s-acordo{border-left-color:var(--out);background:color-mix(in srgb,var(--out) 5%,var(--plane))}
+#imList .row.s-vago,#imList .row.s-na{border-left-color:var(--line);opacity:.92}
+.list:has(>.row.s-pago),.list:has(>.row.s-aberto),.list:has(>.row.s-atrasado),.list:has(>.row.s-vago){border:0}
+.grp{color:var(--ink);font-weight:800;font-size:13.5px;margin:20px 0 2px;display:flex;align-items:center;gap:7px}
+.grp::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--acc);box-shadow:0 0 0 1.5px #121110}
+/* pago = verde em todo lugar (amarelo fica só para a ação) */
+.p-pago{background:color-mix(in srgb,var(--in) 16%,transparent);color:var(--in)}
+.p-atrasado,.p-grave{background:color-mix(in srgb,var(--out) 15%,transparent);color:var(--out)}
+.mcell{border-width:1.5px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 10%,transparent);transition:transform .07s ease,box-shadow .07s ease}.mcell:active{transform:translateY(2px);box-shadow:none}
+.mcell.pago{background:color-mix(in srgb,var(--in) 14%,var(--plane));border-color:var(--in);color:var(--in)}
+.mcell.atrasado{background:color-mix(in srgb,var(--out) 12%,var(--plane));border-color:var(--out);color:var(--out)}
+.mcell.aberto,.mcell.acordo{border-color:#f59e0b;color:var(--pend)}
+/* filtros, setas do mês e fechar: mesma tecla dos botões */
+.chip{border-width:1.5px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 12%,transparent);transition:transform .07s ease}.chip:active{transform:translateY(2px)}
+.chip.on{border-color:#121110;box-shadow:0 2px 0 #121110}
+.month button,.x{border:1.5px solid color-mix(in srgb,var(--ink) 26%,var(--line));box-shadow:0 2.5px 0 color-mix(in srgb,var(--ink) 20%,transparent);transition:transform .07s ease,box-shadow .07s ease}.month button:active,.x:active{transform:translateY(2.5px);box-shadow:none}
+.search{border:1.5px solid color-mix(in srgb,var(--ink) 20%,var(--line))}
+/* avisos da tela inicial com a cor na lateral */
+.alert{border-left-width:6px}.alert.k-late{border-left-color:var(--out)}.alert.k-warn{border-left-color:#f59e0b}.alert.k-ok{border-left-color:var(--in)}.alert.k-new{border-left-color:var(--acc)}
+/* quadro do imóvel e do menu */
+.mTile{transition:transform .07s ease,box-shadow .07s ease}
+.yay{box-shadow:inset 0 0 0 2px #121110,0 5px 0 #121110,0 14px 40px rgba(0,0,0,.3)}
+.toast{box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 35%,transparent),0 10px 30px rgba(0,0,0,.25);border-radius:14px}
+/* sua semana: 7 bolinhas, uma por dia em que o app ficou sem pendência urgente */
+.sem{display:flex;gap:5px;align-items:center;margin-top:8px}.sem i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;border:1.5px solid var(--line);color:var(--mute);background:var(--plane)}
+.sem i.ok{background:var(--in);border-color:var(--in);color:#fff}.sem i.hj{border-color:#121110;box-shadow:0 0 0 2px var(--acc)}.sem small{font-size:12px;color:var(--mute);margin-left:4px}
+.hello{align-items:flex-start}
 </style>
 </head>
 <body>
@@ -596,14 +630,16 @@ function renderInicio(){
 /* ---------- início: próximo passo, sequência e recompensa ---------- */
 const nomeDono=()=>first(((G.locadores||{})[LKEYS()[0]]||{}).nome||G.dados.procNome||"");
 const saud=()=>{const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"};
-function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo&&st.last!==TODAY){st.n=st.last===addDays(TODAY,-1)?(st.n||0)+1:1;st.last=TODAY;lsSet("kn_streak",st)}return st.last===TODAY||st.last===addDays(TODAY,-1)?st.n||0:0}
+function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo){const ds=new Set(lsGet("kn_dias")||[]);if(!ds.has(TODAY)){ds.add(TODAY);lsSet("kn_dias",[...ds].sort().slice(-21))}}if(limpo&&st.last!==TODAY){st.n=st.last===addDays(TODAY,-1)?(st.n||0)+1:1;st.last=TODAY;lsSet("kn_streak",st)}return st.last===TODAY||st.last===addDays(TODAY,-1)?st.n||0:0}
 function conta(el,to,fmt){if(!el)return;const de=+el.dataset.n||0;el.dataset.n=to;let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
   if(rm||de===to||!loaded||document.hidden){el.textContent=fmt(to);return}const t0=performance.now(),D=650;cancelAnimationFrame(el._r);
   const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(k<1?de+(to-de)*e:to);if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
+function semana(){const ds=new Set(lsGet("kn_dias")||[]),L="DSTQQSS";let h="",ok=0;for(let i=6;i>=0;i--){const d=addDays(TODAY,-i),on=ds.has(d);if(on)ok++;const[y,m,dd]=d.split("-").map(Number);h+=`<i class="${on?"ok":""}${i===0?" hj":""}">${on?"✓":L[new Date(y,m-1,dd).getDay()]}</i>`}
+  return`<div class="sem" title="Dias desta semana sem pendência urgente">${h}<small>${ok} de 7 dias em dia</small></div>`}
 function homeExtras(al,c,rec,prev){
   const urg=al.filter(a=>a.k==="late"||a.k==="new"),isCur=cur.y===now.getFullYear()&&cur.m===now.getMonth();
   const n=loaded&&isCur?streakUpd(!urg.length):0,nm=nomeDono(),pct=prev?Math.min(100,Math.round(rec/prev*100)):0;
-  $("#hello").innerHTML=`<div><h2>${saud()}${nm?", "+esc(nm):""}</h2><p>${!loaded?"Carregando…":urg.length?`${urg.length} ${urg.length>1?"coisas pedem":"coisa pede"} sua atenção`:"Tudo sob controle por aqui"}</p></div>${n>1?`<span class="streak" title="Dias seguidos sem pendência urgente">🔥 ${n} dias em dia</span>`:""}`;
+  $("#hello").innerHTML=`<div><h2>${saud()}${nm?", "+esc(nm):""}</h2><p>${!loaded?"Carregando…":urg.length?`${urg.length} ${urg.length>1?"coisas pedem":"coisa pede"} sua atenção`:"Tudo sob controle por aqui"}</p>${loaded&&isCur?semana():""}</div>${n>1?`<span class="streak" title="Dias seguidos sem pendência urgente">🔥 ${n} dias em dia</span>`:""}`;
   $("#hPct").textContent=prev?pct+"%":"–";$("#hRing").style.setProperty("--p",pct);$("#hero").classList.toggle("full",pct>=100);
   $("#bInicio").textContent=urg.length?String(urg.length):"";if(loaded&&isCur)setBadge(urg.length);$("#bCob").textContent=c.atrasado?String(c.atrasado):"";
   const nx=$("#next");if(!loaded){nx.innerHTML="";nx.className="";return}
@@ -632,7 +668,7 @@ function renderImoveis(){
     if(["Kitnet","Apartamento","Casa"].includes(fTipo)&&u.tipo!==fTipo)return false;
     if(qq&&!`${u.id} ${u.inq} ${u.end} ${u.cid} ${u.tel}`.toLowerCase().includes(qq))return false;return true});
   const g={};L.forEach(u=>(g[base(u)]=g[base(u)]||[]).push(u));
-  $("#imList").innerHTML=L.length?Object.keys(g).sort().map(k=>`<div class="grp">${esc(k)} · ${esc(g[k][0].cid)} · ${g[k].length} un.</div><div class="list">${g[k].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<button class="row" data-a="open" data-v="${esc(u.id)}"><span class="t">${esc(u.id)} · ${esc(u.inq||u.st)}</span><span class="v">${brl(u.alu)}</span><span class="s">${esc(u.tipo)} · dia ${esc(u.dia||"—")}${LK.length>1?" · "+esc(locLbl(recK(u))):""}</span><span>${pillU(u,y,m)}</span></button>`).join("")}</div>`).join(""):`<p class="empty">${loaded?"Nenhum imóvel encontrado.":"Carregando…"}</p>`;
+  $("#imList").innerHTML=L.length?Object.keys(g).sort().map(k=>`<div class="grp">${esc(k)} · ${esc(g[k][0].cid)} · ${g[k].length} un.</div><div class="list">${g[k].sort((a,b)=>a.id.localeCompare(b.id)).map(u=>`<button class="row s-${status(u,y,m)}" data-a="open" data-v="${esc(u.id)}"><span class="t">${esc(u.id)} · ${esc(u.inq||u.st)}</span><span class="v">${brl(u.alu)}</span><span class="s">${esc(u.tipo)} · dia ${esc(u.dia||"—")}${LK.length>1?" · "+esc(locLbl(recK(u))):""}</span><span>${pillU(u,y,m)}</span></button>`).join("")}</div>`).join(""):`<p class="empty">${loaded?"Nenhum imóvel encontrado.":"Carregando…"}</p>`;
 }
 
 function renderCob(){renderFila();
@@ -1492,7 +1528,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04n";
+const APPV="2026-12-04o";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
