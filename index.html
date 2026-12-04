@@ -86,6 +86,7 @@ nav.tabs button.on{color:var(--ink)}
 .panel{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) calc(24px + env(safe-area-inset-bottom));animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.6}}
 @media (prefers-reduced-motion:reduce){.panel{animation:none}}
+.cpz{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cpz i{font-style:normal;font-weight:700;font-size:13px;min-width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--mute)}.cpz i.ok{background:#FFE600;border-color:#111;color:#111}
 .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ph h2{font-size:28px;margin:4px 0}
 .x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:20px;flex:none}
@@ -646,6 +647,7 @@ function openUnit(id,keep){
   const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:"";
   const tel=digits(u.tel).length>=10;
   const pays={};lancU(u.id).filter(l=>l.tipo==="E").forEach(l=>{const c=l.comp||l.id;(pays[c]=pays[c]||{c,data:l.data,ref:l.ref,itens:[]}).itens.push(l)});
+  const CR=cauRot(u);
   const PL=Object.values(pays).sort((a,b)=>(b.data||"").localeCompare(a.data||"")).slice(0,8);
   const SL=lancU(u.id).filter(l=>l.tipo==="S").sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const H=hist.filter(h=>h.imv===u.id).sort((a,b)=>(a.st==="ATIVO")-(b.st==="ATIVO")||(b.ent||"").localeCompare(a.ent||""));
@@ -660,7 +662,7 @@ function openUnit(id,keep){
   <div class="ph" style="align-items:center"><h3>Pagamentos ${detY}</h3><div class="acts"><button class="btn sm" data-a="yr" data-v="-1" aria-label="Ano anterior">‹</button><button class="btn sm" data-a="yr" data-v="1" aria-label="Próximo ano">›</button></div></div>
   <div class="months">${cells}</div><p class="hint">Toque no mês para trocar: pago → não se aplica → automático (o app calcula sozinho se está em aberto ou atrasado pelo dia do vencimento). Para guardar valor e gerar recibo, use "Registrar pagamento".</p>
   ${debtHtml(u)}${acordoHtml(AC)}${reajHtml(u)}
-  <h3>Recebimentos</h3>${PL.length?`<div class="list">${PL.map(p=>{const t=p.itens.reduce((s,l)=>s+(+l.valor||0),0);return`<div class="row" style="cursor:default"><span class="t">${p.ref?esc(mLbl(p.ref)):""} · ${esc(p.itens.map(l=>l.cat).join(" + "))}</span><span class="v in">${brl(t)}</span><span class="s">pago em ${fmtD(p.data)}${p.itens[0].forma?" · "+esc(p.itens[0].forma):""}</span><span class="wrap" style="margin:0;justify-content:flex-end"><button class="btn sm" data-a="recibo" data-v="${esc(p.c)}">Recibo</button><button class="btn sm del" data-a="payDel" data-v="${esc(p.c)}" aria-label="Excluir este recebimento">Excluir</button></span></div>`}).join("")}</div><p class="hint">Registrou errado? Toque em Excluir e registre de novo. Dá para desfazer na hora.</p>`:`<p class="hint">Nenhum pagamento registrado com valor ainda.</p>`}
+  ${cauRes(u)}<h3>Recebimentos</h3>${PL.length?`<div class="list">${PL.map(p=>{const t=p.itens.reduce((s,l)=>s+(+l.valor||0),0);return`<div class="row" style="cursor:default"><span class="t">${p.ref?esc(mLbl(p.ref)):""} · ${esc(p.itens.map(l=>l.cat).join(" + "))}</span><span class="v in">${brl(t)}</span><span class="s">pago em ${fmtD(p.data)}${p.itens[0].forma?" · "+esc(p.itens[0].forma):""}${p.itens.filter(l=>CR[l.id]).map(l=>`<br><b>Caução: ${esc(CR[l.id])}</b>`).join("")}</span><span class="wrap" style="margin:0;justify-content:flex-end"><button class="btn sm" data-a="recibo" data-v="${esc(p.c)}">Recibo</button><button class="btn sm del" data-a="payDel" data-v="${esc(p.c)}" aria-label="Excluir este recebimento">Excluir</button></span></div>`}).join("")}</div><p class="hint">Registrou errado? Toque em Excluir e registre de novo. Dá para desfazer na hora.</p>`:`<p class="hint">Nenhum pagamento registrado com valor ainda.</p>`}
   <h3>Despesas e reparos</h3>${SL.length?`<div class="list">${SL.map(l=>`<button class="row" data-a="lancEd" data-v="${esc(l.id)}"><span class="t">${esc(l.desc||l.cat)}</span><span class="v out">−${brl(l.valor)}</span><span class="s">${fmtD(l.data)} · ${esc(l.cat)}${l.forn?" · "+esc(l.forn):""}${l.gar?" · garantia até "+fmtD(l.gar):""}</span><span></span></button>`).join("")}</div>`:`<p class="hint">Nenhuma despesa registrada.</p>`}
   <div class="wrap"><button class="btn" data-a="reparo" data-v="${esc(u.id)}">+ Reparo ou despesa</button></div>
   <h3>Reparos e serviços</h3>${diarioHtml(DI,false)}<div class="wrap"><button class="btn" data-a="svAg" data-v="${esc(u.id)}">📅 Agendar reparo</button><button class="btn" data-a="svNew" data-v="${esc(u.id)}">+ Registrar feito</button></div>
@@ -709,7 +711,31 @@ function cauModoUI(){const f=$("#fCt");if(!f||!f.modoCau)return;const m=f.modoCa
 /* parcela da caução: entra sozinha no pagamento até completar a caução */
 function cauParc(u,k){const P=u&&u.cauPl;if(!P||!(+u.cau>0)||!P.v||(P.de&&k<P.de))return null;
   const pago=lanc.filter(l=>l.imv===u.id&&l.tipo==="E"&&/^cau/i.test(norm(l.cat||""))).reduce((t,l)=>t+(+l.valor||0),0),falta=Math.round((+u.cau-pago)*100)/100;if(falta<=0.009)return null;
-  const vista=Math.max(0,+u.cau-P.v*P.n),i=Math.min(P.n,Math.max(1,Math.floor((Math.max(0,pago-vista)+0.009)/P.v)+1)),v=Math.min(P.v,falta);return{v,i,n:P.n,falta}}
+  const i=Math.min(P.n,Math.floor((cauAloc(u).parc+0.009)/P.v)+1),v=falta<P.v+.1?falta:P.v;return{v,i,n:P.n,falta}}
+/* caução parcelada: rótulo de cada recebimento ("entrada", "parcela 2 de 6") calculado pela ordem dos pagamentos, e o resumo do que falta */
+const cauLs=u=>lanc.filter(l=>l.imv===u.id&&l.tipo==="E"&&/^cau/i.test(norm(l.cat||""))).sort((a,b)=>(a.data||"").localeCompare(b.data||"")||String(a.id).localeCompare(String(b.id)));
+/* separa cada pagamento de caução em entrada e parcelas. Pagamento do tamanho de uma parcela conta como parcela mesmo que a entrada não tenha sido lançada */
+function cauAloc(u){const P=u&&u.cauPl,R={},o={R,ent:0,parc:0,vista:0,pago:0};if(!u||!(+u.cau>0))return o;const n=P?P.n:0,pv=P?P.v:0,vista=o.vista=P?(P.ent!=null?+P.ent:(x=>Math.abs(x-Math.round(x))<.06?Math.round(x):x)(Math.max(0,Math.round((+u.cau-pv*n)*100)/100))):+u.cau;
+  for(const l of cauLs(u)){let v=+l.valor||0;o.pago+=v;if(!P){R[l.id]="caução";continue}let e=0;
+    if(vista>0&&o.ent<vista-.009&&(v>=vista-.009||v>pv*1.5)){e=Math.min(v,vista-o.ent);o.ent+=e;v-=e}
+    if(v<=.009){R[l.id]="entrada (à vista)";continue}
+    const a=Math.min(n,Math.floor((o.parc+.009)/pv)+1);o.parc+=v;const b=Math.min(n,Math.max(a,Math.floor((o.parc+.009)/pv))),pz=a===b?`parcela ${a} de ${n}`:`parcelas ${a} a ${b} de ${n}`;R[l.id]=e>0?"entrada + "+pz:pz}
+  o.pago=Math.round(o.pago*100)/100;return o}
+const cauRot=u=>cauAloc(u).R;
+function cauRes(u){if(!u||u.st!=="Ocupado"||!(+u.cau>0))return"";const P=u.cauPl,A=cauAloc(u),pago=A.pago,falta=Math.max(0,Math.round((+u.cau-pago)*100)/100);
+  const bt=`<div class="wrap"><button class="btn sm" data-a="cauEd" data-v="${esc(u.id)}">${P?"Alterar parcelas":"Definir parcelas"}</button></div>`;
+  if(falta<=.009)return`<h3>Caução</h3><p class="hint"><b>Caução quitada ✓</b> · ${brl(+u.cau)} recebidos. Não cobre mais parcela de caução.</p>`;
+  let tx=`Total ${brl(+u.cau)} · recebido <b>${brl(pago)}</b> · falta <b>${brl(falta)}</b>`;
+  if(P){const pg=Math.min(P.n,Math.floor((A.parc+.009)/P.v));tx+=`<br>${A.vista>0?(A.ent>=A.vista-.009?"Entrada paga · ":"Entrada de "+brl(A.vista)+" não lançada · "):""}<b>${pg} de ${P.n} parcelas pagas</b> (${brl(P.v)} cada)${pg<P.n?` · próxima: parcela ${pg+1}`:""}`;
+    tx+=`<div class="cpz" aria-hidden="true">${Array.from({length:P.n},(_,i)=>`<i${i<pg?' class="ok"':""}>${i+1}</i>`).join("")}</div>`}
+  else tx+=`<br>Sem parcelas definidas. Toque em "Definir parcelas" para o app lembrar de cada uma.`;
+  return`<h3>Caução</h3><p class="hint">${tx}</p>${bt}`}
+function openCau(id){const u=unitById(id);if(!u)return;const P=u.cauPl,cau=+u.cau||0,vista=P?cauAloc(u).vista:0;
+  openSheet(`${head("Parcelas da caução",esc(u.id)+" · "+esc(first(u.inq)))}<form id="fCau" data-id="${esc(u.id)}"><p class="hint">Diga como a caução foi combinada. O app coloca a parcela sozinho em cada pagamento e avisa qual é.</p><div class="two"><div><label>Caução total (R$)</label><input name="cau" type="number" step="0.01" inputmode="decimal" value="${esc(cau||"")}" required></div><div><label>Entrada à vista (R$)</label><input name="vista" type="number" step="0.01" inputmode="decimal" value="${esc(vista||"")}" placeholder="0"></div><div><label>Parcelas do restante</label><input name="n" type="number" min="1" max="12" inputmode="numeric" value="${esc(P?P.n:6)}"></div><div><label>1ª parcela no mês</label><input name="de" type="month" value="${esc(P&&P.de||mk(cur.y,cur.m))}"></div></div><div class="wrap"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-a="open" data-v="${esc(u.id)}">Voltar</button></div></form>`,"cau",id)}
+function saveCau(fm){const u=unitById(fm.dataset.id);if(!u)return;const d=Object.fromEntries(new FormData(fm).entries()),cau=Number(d.cau)||0,vista=Math.min(cau,Math.max(0,Number(d.vista)||0)),n=Math.min(12,Math.max(1,Math.round(+d.n)||1)),resto=Math.round((cau-vista)*100)/100;
+  if(cau<=0){toast("Informe o valor total da caução");return}
+  u.cau=cau;u.cauPl=resto>0?{v:Math.round(resto/n*100)/100,n,de:d.de||mk(cur.y,cur.m),ent:vista}:null;u.cauModo=resto>0?(vista>0?"misto":"parc"):"vista";if(!u.gar)u.gar="Caução";
+  saveDoc("imoveis",u);cache();render();openUnit(u.id,true);toast(resto>0?`Caução em ${n}x de ${brl(u.cauPl.v)} salva`:"Caução salva")}
 function openPagar(arg){
   const[id,kk]=String(arg).split("|");const u=unitById(id);if(!u)return;
   const k=kk||mk(cur.y,cur.m);const[y,m]=k.split("-").map(Number);const s=status(u,y,m-1);const e=encargos(u,y,m-1);
@@ -725,7 +751,7 @@ function savePag(fm){
   if(!its.length){toast("Informe pelo menos um valor");return}
   const t=new Date();const comp=`CS-${ref.replace("-","")}-${u.id}-${String(t.getDate()).padStart(2,"0")}${String(t.getHours()).padStart(2,"0")}${String(t.getMinutes()).padStart(2,"0")}`;
   const[ry,rm]=ref.split("-").map(Number);
-  for(const x of its){const l={id:uid("L"),data,imv:u.id,desc:`${x.n} — ${MES[rm-1]}/${ry}`,cat:x.n,ref,tipo:"E",valor:x.v,forma,comp};lanc.push(l);saveDoc("lanc",l)}
+  for(const x of its){const l={id:uid("L"),data,imv:u.id,desc:`${x.n} — ${MES[rm-1]}/${ry}`,cat:x.n,ref,tipo:"E",valor:x.v,forma,comp};lanc.push(l);const cr=cauRot(u)[l.id];if(cr&&cr!=="caução")l.desc=`Caução (${cr}) — ${MES[rm-1]}/${ry}`;saveDoc("lanc",l)}
   if(its.some(x=>x.n==="Aluguel")){u.pg={...(u.pg||{}),[ref]:"P"};saveDoc("imoveis",u)}
   cache();render();openRecibo(comp);celebrate(its.reduce((t,x)=>t+x.v,0),u);
 }
@@ -775,7 +801,7 @@ function drawRecibo(u,items,meta){
   y+=26;c.fillStyle=MUT;c.font=`500 21px ${T}`;y=wrapTx(c,`${u.end||""}${u.cid?", "+u.cid+"/"+(u.uf||"SP"):""}`,X,y+8,R-X,28);
   // itens com pontilhado
   y+=18;c.strokeStyle=LINE;c.lineWidth=2;c.beginPath();c.moveTo(X,y);c.lineTo(R,y);c.stroke();y+=50;
-  for(const l of items.slice(0,5)){c.fillStyle=INK;c.font=`600 28px ${T}`;const a=l.cat||"Item";c.fillText(a,X,y);c.font=`700 28px ${N}`;const v=brl(l.valor),vw=c.measureText(v).width;c.fillText(v,R-vw,y);
+  for(const l of items.slice(0,5)){c.fillStyle=INK;c.font=`600 28px ${T}`;const cr=cauRot(u)[l.id],a=(l.cat||"Item")+(cr&&cr!=="caução"?" · "+cr:"");c.fillText(a,X,y);c.font=`700 28px ${N}`;const v=brl(l.valor),vw=c.measureText(v).width;c.fillText(v,R-vw,y);
     const x0=X+(c.font=`600 28px ${T}`,c.measureText(a).width)+16,x1=R-vw-16;c.fillStyle="#bdb59c";for(let x=x0;x<x1;x+=12){c.beginPath();c.arc(x,y-8,2,0,Math.PI*2);c.fill()}y+=48}
   if(items.length>1){c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(X,y-24);c.lineTo(R,y-24);c.stroke();y+=14;c.fillStyle=INK;c.font=`800 30px ${T}`;c.fillText("Total",X,y);c.font=`700 32px ${N}`;const t=brl(tot);c.fillText(t,R-c.measureText(t).width,y);y+=20}
   // assinatura
@@ -1414,7 +1440,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04g";
+const APPV="2026-12-04h";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -1876,7 +1902,7 @@ const A={
   undo:v=>{const u=unitById(v);const k=mk(cur.y,cur.m);const pg={...(u.pg||{})};delete pg[k];u.pg=pg;saveDoc("imoveis",u);render();toast("Marcação desfeita (o lançamento no caixa continua — exclua lá se precisar)")},
   reciboM:v=>{const k=mk(cur.y,cur.m);const l=lanc.find(x=>x.imv===v&&x.ref===k&&x.tipo==="E"&&x.cat==="Aluguel");if(l)openRecibo(l.comp||l.id);else openPagar(v)},
   recibo:v=>openRecibo(v),rCopy:()=>copyRecibo(),rSave:()=>saveRecibo(),
-  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
+  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),cauEd:v=>openCau(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
   reparo:v=>openLanc("",{tipo:"S",imv:v,cat:G.listas.cat[0]}),
   restore:v=>restore(v),
   reaj:v=>confirmReaj(v),reajok:v=>applyReaj(v),
@@ -1918,7 +1944,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=f
   if(OP&&(fm.dataset.loc||fm.dataset.cora||["fCoraCon","fAcesso","fCad","fMod"].includes(id))){toast("Isso só o dono da conta faz");return}
   if(fm.dataset.loc){saveLoc(fm);return}if(fm.dataset.cora){coraOk(fm);return}if(id==="fCoraCon"){coraCon(fm);return}if(id==="fCad"){saveCad(fm,e.submitter&&e.submitter.value);return}if(id==="fAcesso"){saveAcesso(fm);return}if(id==="fPix")return;
   if(id==="fAss"){if(MBR()){roMsg();return}saveAss(fm);return}
-  if(id==="fPag")savePag(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
+  if(id==="fPag")savePag(fm);else if(id==="fCau")saveCau(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
   else if(id==="fCt")genContrato(fm);else if(id==="fTc")genTermo(fm);else if(id==="fCf")genConf(fm);else if(id==="fVi")saveVist();else if(id==="fSv")saveServ(fm);else if(id==="fMod")saveMod(fm);
   else if(id==="fDados"){G.dados={...G.dados,...Object.fromEntries(new FormData(fm).entries())};saveG();toast("Dados salvos")}
   else if(id==="fRegras"){const d=Object.fromEntries(new FormData(fm).entries());for(const k in d)G[k]=Number(d[k])||0;saveG();toast("Regras salvas")}
