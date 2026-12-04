@@ -1338,17 +1338,34 @@ function diRel(){const L=diFiltro(),h=L.reduce((t,s)=>t+(+s.horas||0),0),c=L.red
 /* leitura do documento (RG/CNH) */
 const nomeProprio=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim().replace(/(^|\s)(\S)/g,(a,b,c)=>b+c.toUpperCase()).replace(/\s(D[aeo]s?|E)\s/g,m=>m.toLowerCase());
 const fmtCpf=s=>{const d=digits(s);return d.length===11?`${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`:String(s||"")};
+const cpfValido=d=>{d=digits(d);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const n of[9,10]){let t=0;for(let i=0;i<n;i++)t+=+d[i]*(n+1-i);if((t*10%11)%10!==+d[n])return false}return true};
+/* Lê o texto de RG antigo, identidade nova (CIN) e CNH. Regras por rótulo; nada aqui "adivinha" dado que não está no texto. */
 function extrairDoc(txt){
-  const t=String(txt||"").replace(/\r/g,""),linhas=t.split("\n").map(l=>l.trim()).filter(Boolean),out={};
-  const cpf=t.match(/\b\d{3}\.?\d{3}\.?\d{3}[-\s.]?\d{2}\b/);if(cpf)out.cpf=fmtCpf(cpf[0]);
-  const rgRot=t.match(/(?:REGISTRO\s+GERAL|R\.?\s?G\.?|IDENTIDADE|DOC\.?\s*IDENTIDADE)[^\d]{0,25}(\d{1,2}\.?\d{3}\.?\d{3}\s?-?\s?[\dxX])/i),rgLivre=t.match(/\b\d{1,2}\.\d{3}\.\d{3}-?[\dxX]\b/);
-  const rg=rgRot?rgRot[1]:(rgLivre?rgLivre[0]:"");if(rg&&(!cpf||digits(rg)!==digits(cpf[0])))out.rg=rg.replace(/\s/g,"");
-  const org=t.match(/\b(SSP|SESP|DETRAN|IIRGD|SDS|SEJUSP|PC)\s*[\/-]?\s*([A-Z]{2})\b/);if(org)out.org=org[1]+"/"+org[2];
-  const nasc=t.match(/NASC[A-Z]*\.?[^\d]{0,30}(\d{2}\/\d{2}\/\d{4})/i);if(nasc){const p=nasc[1].split("/");out.nasc=`${p[2]}-${p[1]}-${p[0]}`}
-  else{const ds=(t.match(/\b\d{2}\/\d{2}\/\d{4}\b/g)||[]).map(x=>{const p=x.split("/");return`${p[2]}-${p[1]}-${p[0]}`}).sort();if(ds.length)out.nasc=ds[0]}
-  const iN=linhas.findIndex(l=>/^NOME\b|^NOME\s*\/|^NOME SOCIAL/i.test(l)&&!/PAI|M[AÃ]E|FILIA/i.test(l));
-  if(iN>=0){const resto=linhas[iN].replace(/^NOME[^A-ZÀ-Ú]*(\/\s*NAME)?/i,"").trim(),cand=resto.length>5?resto:(linhas[iN+1]||"");if(/^[A-ZÀ-Ú\s]{6,}$/i.test(cand))out.nome=nomeProprio(cand)}
-  if(/REP[ÚU]BLICA FEDERATIVA DO BRASIL/i.test(t))out.nac="Brasileira";
+  const t=String(txt||"").replace(/\r/g,"").replace(/[|]/g," "),T=t.toUpperCase(),linhas=t.split("\n").map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean),out={};
+  const cnh=/HABILITA[CÇ][AÃ]O|PERMISS[AÃ]O PARA DIRIGIR|\bCNH\b|DRIVER LICEN/i.test(t),cin=!cnh&&/IDENTIDADE NACIONAL|REGISTRO GERAL\s*[-–\/]?\s*CPF|GENERAL REGISTRY|\bCIN\b/i.test(t);
+  // CPF: o primeiro número de 11 dígitos com dígito verificador certo (evita pegar registro ou telefone)
+  const cands=[...t.matchAll(/\d{3}[.\s]?\d{3}[.\s]?\d{3}[-\/.\s]?\d{2}(?!\d)/g)].map(m=>m[0]),cpf=cands.find(cpfValido)||"";if(cpf)out.cpf=fmtCpf(cpf);
+  // órgão emissor: SSP/SP, SSP SP, DETRAN-RJ...
+  const org=T.match(/\b(SSP|SESP|SSDS|SESDS|SJS|SDS|SEJUSP|SESPDS|DETRAN|IIRGD|IFP|IGP|ITEP|PC|PCMG|PCDF|DIC|POLITEC|SEDS)\s*[\/\-. ]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);if(org)out.org=org[1]+"/"+org[2];
+  // RG: na CNH vem em "DOC. IDENTIDADE/ÓRG. EMISSOR/UF"; no RG antigo em "REGISTRO GERAL"
+  const mesmo=x=>cpf&&digits(x)===digits(cpf);let rg="";
+  const rot=t.match(/(?:DOC(?:UMENTO)?\.?\s*(?:DE\s+)?IDENTIDADE[^\d\n]{0,40}\n?|REGISTRO\s+GERAL(?!\s*[-–\/]?\s*CPF)[^\d]{0,25}|\bR\.?\s?G\.?\s*(?:N[ºO°.]*)?[:\s]{1,3}|N[ºO°.]*\s+DO\s+RG[^\d]{0,10})(\d[\d.\s]{4,13}\d\s?-?\s?[\dxX]?)/i);
+  if(rot&&!mesmo(rot[1]))rg=rot[1];
+  if(!rg){const livre=[...t.matchAll(/\b\d{1,2}\.\d{3}\.\d{3}\s?-?\s?[\dxX]\b/g)].map(m=>m[0]).find(x=>!mesmo(x));if(livre)rg=livre}
+  if(rg)out.rg=rg.replace(/\s/g,"").toUpperCase();
+  // identidade nova (CIN): o número do documento É o CPF
+  else if(cpf&&cin)out.rg=out.cpf;
+  // nascimento: data depois do rótulo; senão a data mais antiga que faça sentido
+  const iso=x=>{const m=String(x).match(/(\d{2})[\/.\-\s](\d{2})[\/.\-\s](\d{4})/);if(!m)return"";const[_,d,mo,y]=m;if(+d<1||+d>31||+mo<1||+mo>12||+y<1900||+y>+TODAY.slice(0,4))return"";return`${y}-${mo}-${d}`};
+  const nr=t.match(/(?:NASC[A-Z]*|DATE OF BIRTH|BIRTH)[^\d]{0,70}(\d{2}[\/.\-\s]\d{2}[\/.\-\s]\d{4})/i);let nasc=nr?iso(nr[1]):"";
+  if(!nasc){const lim=`${+TODAY.slice(0,4)-12}-12-31`,ds=[...t.matchAll(/\b\d{2}[\/.\-]\d{2}[\/.\-]\d{4}\b/g)].map(m=>iso(m[0])).filter(x=>x&&x<=lim).sort();if(ds.length)nasc=ds[0]}
+  if(nasc)out.nasc=nasc;
+  // nome: na linha do rótulo "NOME" (ou "Nome / Name", "NOME E SOBRENOME") ou na linha logo abaixo; nunca filiação
+  const ROT=/\b(NOME|NAME|SOBRENOME|SURNAME|SOCIAL|CIVIL|COMPLETO|FILIA[CÇ][AÃ]O|PAI|M[AÃ]E|NATURALIDADE|NACIONALIDADE|NASCIMENTO|VALIDADE|REGISTRO|GERAL|CPF|DOC|IDENTIDADE|ASSINATURA|EXPEDI[CÇ][AÃ]O|HABILITA[CÇ][AÃ]O|CATEGORIA|REP[UÚ]BLICA|FEDERATIVA|BRASIL|ESTADO|SECRETARIA|MINIST[EÉ]RIO|CARTEIRA|NACIONAL|V[AÁ]LIDA|TERRIT[OÓ]RIO|DATA|LOCAL|EMISSOR|[OÓ]RG[AÃ]O|PERMISS[AÃ]O|ACC)\b/i;
+  const ehNome=x=>{const v=String(x||"").replace(/[^A-Za-zÀ-ú' ]/g," ").replace(/\s+/g," ").trim(),p=v.split(" ").filter(w=>w.length>1);return p.length>=2&&v.length>=6&&v.length<=70&&!ROT.test(v)&&!/\d/.test(x)?v:""};
+  const iN=linhas.findIndex(l=>/\bNOME\b/i.test(l)&&!/PAI|M[AÃ]E|FILIA|SOCIAL/i.test(l));
+  if(iN>=0){const resto=linhas[iN].replace(/^.*?\bNOME\b(\s*E\s*SOBRENOME)?(\s*\/\s*(NAME|SURNAME)(\s+AND\s+SURNAME)?)?[\s:.\-–]*/i,"");const nome=ehNome(resto)||ehNome(linhas[iN+1])||ehNome(linhas[iN+2]);if(nome)out.nome=nomeProprio(nome)}
+  if(/NACIONALIDADE[^\n]*\n?\s*BRASILEIR|BRA\b|REP[ÚU]BLICA FEDERATIVA DO BRASIL/i.test(t))out.nac="Brasileira";
   return out;
 }
 /* prepara a foto para leitura: tons de cinza com contraste esticado; rot = 0, 90 ou 270 graus */
@@ -1377,7 +1394,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04a";
+const APPV="2026-12-04b";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
