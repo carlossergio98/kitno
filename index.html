@@ -1362,7 +1362,8 @@ function extrairDoc(txt){
   if(nasc)out.nasc=nasc;
   // nome: na linha do rótulo "NOME" (ou "Nome / Name", "NOME E SOBRENOME") ou na linha logo abaixo; nunca filiação
   const ROT=/\b(NOME|NAME|SOBRENOME|SURNAME|SOCIAL|CIVIL|COMPLETO|FILIA[CÇ][AÃ]O|PAI|M[AÃ]E|NATURALIDADE|NACIONALIDADE|NASCIMENTO|VALIDADE|REGISTRO|GERAL|CPF|DOC|IDENTIDADE|ASSINATURA|EXPEDI[CÇ][AÃ]O|HABILITA[CÇ][AÃ]O|CATEGORIA|REP[UÚ]BLICA|FEDERATIVA|BRASIL|ESTADO|SECRETARIA|MINIST[EÉ]RIO|CARTEIRA|NACIONAL|V[AÁ]LIDA|TERRIT[OÓ]RIO|DATA|LOCAL|EMISSOR|[OÓ]RG[AÃ]O|PERMISS[AÃ]O|ACC)\b/i;
-  const ehNome=x=>{const v=String(x||"").replace(/[^A-Za-zÀ-ú' ]/g," ").replace(/\s+/g," ").trim(),p=v.split(" ").filter(w=>w.length>1);return p.length>=2&&v.length>=6&&v.length<=70&&!ROT.test(v)&&!/\d/.test(x)?v:""};
+  // o nome é o trecho de letras antes do primeiro número (na CNH a data da 1ª habilitação vem na mesma linha)
+  const ehNome=x=>{const v=String(x||"").split(/\d/)[0].replace(/[^A-Za-zÀ-ú' ]/g," ").replace(/\s+/g," ").trim(),p=v.split(" ").filter(w=>w.length>1);return p.length>=2&&v.length>=6&&v.length<=70&&!ROT.test(v)?v:""};
   const iN=linhas.findIndex(l=>/\bNOME\b/i.test(l)&&!/PAI|M[AÃ]E|FILIA|SOCIAL/i.test(l));
   if(iN>=0){const resto=linhas[iN].replace(/^.*?\bNOME\b(\s*E\s*SOBRENOME)?(\s*\/\s*(NAME|SURNAME)(\s+AND\s+SURNAME)?)?[\s:.\-–]*/i,"");const nome=ehNome(resto)||ehNome(linhas[iN+1])||ehNome(linhas[iN+2]);if(nome)out.nome=nomeProprio(nome)}
   if(/NACIONALIDADE[^\n]*\n?\s*BRASILEIR|BRA\b|REP[ÚU]BLICA FEDERATIVA DO BRASIL/i.test(t))out.nac="Brasileira";
@@ -1394,7 +1395,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04b";
+const APPV="2026-12-04c";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
