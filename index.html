@@ -289,6 +289,33 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
 html[data-letra="g"] main,html[data-letra="g"] #panel{zoom:1.15}
 html[data-letra="gg"] main,html[data-letra="gg"] #panel{zoom:1.3}
 html[data-letra="g"] .tabs button,html[data-letra="gg"] .tabs button{font-size:13.5px}
+
+/* ===== Vida (dez/2026): mesma "tecla" em todo botão, verde = entrou, vermelho = saiu, formulário com foco visível ===== */
+:root{--in:light-dark(#15803d,#4ade80);--out:light-dark(#c62828,#ff7a72);--pend:light-dark(#92400e,#fbbf24)}
+.v.in{color:var(--in)}.v.out{color:var(--out)}
+.btn.btn{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 30%,transparent),0 3px 0 color-mix(in srgb,var(--ink) 24%,transparent);margin-bottom:3px;transition:transform .07s ease,box-shadow .07s ease}
+.btn.btn.pri,.btn.btn[data-a="pagar"],.btn.btn[data-a="parc"],.btn.btn[data-a="reajok"],form[data-cora] button.btn[type=submit],.btn.btn[data-a="cobrar"],.btn.btn[data-a="pixWa"],#rWa.btn,a.btn.btn[href*="wa.me"]{box-shadow:inset 0 0 0 1.5px #121110,0 3px 0 #121110}
+.btn.btn.dark{box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 55%,var(--bg))}
+.btn.btn.del{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--late) 55%,transparent),0 3px 0 color-mix(in srgb,var(--late) 38%,transparent)}
+.btn.btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent),0 0 0 transparent}
+.btn.btn:disabled{transform:none}
+/* caixa: bate o olho e sabe o que é */
+.kpi.k-in{background:color-mix(in srgb,var(--in) 11%,var(--plane));border-color:color-mix(in srgb,var(--in) 45%,var(--line))}.kpi.k-in b{color:var(--in)}
+.kpi.k-out{background:color-mix(in srgb,var(--out) 9%,var(--plane));border-color:color-mix(in srgb,var(--out) 42%,var(--line))}.kpi.k-out b{color:var(--out)}
+.kpi.k-in span::before,.kpi.k-out span::before{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-right:6px;font-weight:800;font-size:13px;color:#fff;vertical-align:1px}
+.kpi.k-in span::before{content:"↑";background:var(--in)}.kpi.k-out span::before{content:"↓";background:var(--out)}
+.kpi.k-in span,.kpi.k-out span{color:var(--ink);font-weight:700}
+#v-caixa .kpi.k-sal{background:#121110;border-color:#121110}#v-caixa .kpi.k-sal b{color:#ffe600}#v-caixa .kpi.k-sal b.neg{color:#ff7a72}#v-caixa .kpi.k-sal span{color:#d9d4c3;font-weight:700}
+#cxList .row .t::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--out);vertical-align:1px}
+#cxList .row:has(.v.in) .t::before{background:var(--in)}
+/* etiquetas de situação com cor */
+.p-aberto,.p-leve,.p-acordo{background:color-mix(in srgb,#f59e0b 22%,transparent);color:var(--pend)}
+/* formulários */
+input,select,textarea{border:1.5px solid color-mix(in srgb,var(--ink) 20%,var(--line));border-radius:12px;transition:border-color .12s,box-shadow .12s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 75%,transparent)}
+form label,form .lbl{font-weight:700;color:color-mix(in srgb,var(--ink) 78%,var(--mute))}
+#panel h3::before{content:"";display:inline-block;width:6px;height:17px;border-radius:3px;margin-right:9px;background:var(--acc);box-shadow:inset 0 0 0 1.5px #121110;vertical-align:-2px}
+input[type=date],input[type=month]{font-size:15px;white-space:nowrap}input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -336,9 +363,9 @@ html[data-letra="g"] .tabs button,html[data-letra="gg"] .tabs button{font-size:1
     <div class="month"><button data-a="mv" data-v="-1" aria-label="Mês anterior">‹</button><strong class="mLabel"></strong><button data-a="mv" data-v="1" aria-label="Próximo mês">›</button></div>
     <div class="hero">
       <div class="kpis">
-        <div class="kpi"><b id="cxIn">R$ 0</b><span>entradas</span></div>
-        <div class="kpi"><b id="cxOut">R$ 0</b><span>saídas</span></div>
-        <div class="kpi"><b id="cxSal">R$ 0</b><span>saldo</span></div>
+        <div class="kpi k-in"><b id="cxIn">R$ 0</b><span>entradas</span></div>
+        <div class="kpi k-out"><b id="cxOut">R$ 0</b><span>saídas</span></div>
+        <div class="kpi k-sal"><b id="cxSal">R$ 0</b><span>saldo</span></div>
       </div>
       <div class="split" id="cxSplit"></div>
     </div>
@@ -604,10 +631,10 @@ function renderCaixa(){
   const{y,m}=cur,k=mk(y,m);
   const L=lanc.filter(l=>(l.data||"").slice(0,7)===k).sort((a,b)=>(b.data||"").localeCompare(a.data||"")||(a.imv||"").localeCompare(b.imv||""));
   let inn=0,out=0,sem=0;const byL={};for(const l of L){const v=+l.valor||0;if(l.tipo==="E"){inn+=v;const r=l.imv?recOf(l.imv):"";if(r)byL[r]=(byL[r]||0)+v;else sem+=v}else out+=v}
-  $("#cxIn").textContent=brl(inn);$("#cxOut").textContent=brl(out);$("#cxSal").textContent=brl(inn-out);requestAnimationFrame(fitK);
+  $("#cxIn").textContent=brl(inn);$("#cxOut").textContent=brl(out);$("#cxSal").textContent=brl(inn-out);$("#cxSal").classList.toggle("neg",inn-out<0);requestAnimationFrame(fitK);
   $("#cxSplit").innerHTML=splitHtml(byL,sem?`<span>Sem imóvel: <b>${brl(sem)}</b></span>`:"");
   const byDay={};L.forEach(l=>(byDay[l.data]=byDay[l.data]||[]).push(l));
-  $("#cxList").innerHTML=L.length?Object.keys(byDay).map(d=>`<div class="grp">${fmtD(d)}</div><div class="list">${byDay[d].map(l=>`<button class="row" data-a="lancEd" data-v="${esc(l.id)}"><span class="t">${esc(l.imv||"Geral")} · ${esc(l.desc||l.cat)}</span><span class="v ${l.tipo==="E"?"in":"out"}">${l.tipo==="E"?"":"−"}${brl(l.valor)}</span><span class="s">${esc(l.cat)} · ${esc(l.forma||"")}${l.comp?" · "+esc(l.comp):""}</span><span></span></button>`).join("")}</div>`).join(""):`<p class="empty">Nenhum lançamento em ${MES[m].toLowerCase()}.</p>`;
+  $("#cxList").innerHTML=L.length?Object.keys(byDay).map(d=>`<div class="grp">${fmtD(d)}</div><div class="list">${byDay[d].map(l=>`<button class="row" data-a="lancEd" data-v="${esc(l.id)}"><span class="t">${esc(l.imv||"Geral")} · ${esc(l.desc||l.cat)}</span><span class="v ${l.tipo==="E"?"in":"out"}">${l.tipo==="E"?"+ ":"− "}${brl(l.valor)}</span><span class="s">${esc(l.cat)} · ${esc(l.forma||"")}${l.comp?" · "+esc(l.comp):""}</span><span></span></button>`).join("")}</div>`).join(""):`<p class="empty">Nenhum lançamento em ${MES[m].toLowerCase()}.</p>`;
   // ano
   $("#cxYearT").textContent=`Quanto entrou em cada CNPJ · ${y}`;
   const CK=[...new Set([...LKEYS(),...lanc.filter(l=>l.tipo==="E"&&l.imv&&(l.data||"").startsWith(String(y))).map(l=>recOf(l.imv)).filter(Boolean)])],NC=CK.length+2,rows=[],T=Array(NC).fill(0);
@@ -1440,7 +1467,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04l";
+const APPV="2026-12-04m";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
