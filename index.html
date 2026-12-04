@@ -123,7 +123,7 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
 .docv table{width:100%;border-collapse:collapse;font:14px "Hanken Grotesk",sans-serif;margin:0 0 10px}.docv th,.docv td{border-bottom:1px solid #ddd;padding:6px 5px;text-align:left}.docv th{background:#111110;color:#fff}
 .docv td.e-bom{background:#d7efdd}.docv td.e-regular{background:#fdf0c4}.docv td.e-ruim{background:#f6d2cf}
 .dfotos,.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0 10px}.dfotos img,.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#ecece8}
-.vit{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,.9fr) auto;gap:6px;margin-top:6px;align-items:center}.vit input[data-f=obs],.vit .vth{grid-column:1/-1}.vit .vth{margin:0 0 4px;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.vcam{min-width:48px;min-height:44px;justify-content:center}
+.vit{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,.9fr) auto;gap:6px;margin-top:6px;align-items:center}.vit input[data-f=obs],.vit .vth{grid-column:1/-1}.vit .vth{margin:0 0 4px;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.ocrbox{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:12px;margin:8px 0}.ocrbox ul{margin:6px 0;padding-left:1.1em}input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}.vcam{min-width:48px;min-height:44px;justify-content:center}
 .db{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-top:10px}.db [data-k=desc]{grid-column:1/-1}
 .fsec{margin:18px 0 6px}h3.fsec{font-size:17px}details.fsec{border-top:1px solid var(--line);padding-top:10px}details.fsec summary{font-weight:700;cursor:pointer;padding:6px 0}.req{color:var(--late);font-weight:800}#fEdit .two .full{grid-column:1/-1}
 .onbbar{height:6px;border-radius:6px;background:var(--line);margin:0 0 14px;overflow:hidden}.onbbar i{display:block;height:100%;background:var(--gold,#F2B705);border-radius:6px}
@@ -1351,17 +1351,33 @@ function extrairDoc(txt){
   if(/REP[ÚU]BLICA FEDERATIVA DO BRASIL/i.test(t))out.nac="Brasileira";
   return out;
 }
+/* prepara a foto para leitura: tons de cinza com contraste esticado; rot = 0, 90 ou 270 graus */
+async function ocrImg(file,rot){let src;try{src=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const s=Math.min(1,2200/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s),c=document.createElement("canvas"),lado=rot===90||rot===270;c.width=lado?h:w;c.height=lado?w:h;
+  const k=c.getContext("2d");k.translate(c.width/2,c.height/2);k.rotate(rot*Math.PI/180);k.drawImage(src,-w/2,-h/2,w,h);
+  try{const d=k.getImageData(0,0,c.width,c.height),px=d.data,hist=new Uint32Array(256);for(let i=0;i<px.length;i+=4){const g=(px[i]*77+px[i+1]*150+px[i+2]*29)>>8;px[i]=g;hist[g]++}
+    const tot=px.length/4;let lo=0,hi=255,acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>tot*.02){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>tot*.02){hi=i;break}}const f=255/Math.max(1,hi-lo);
+    for(let i=0;i<px.length;i+=4){const v=Math.max(0,Math.min(255,(px[i]-lo)*f));px[i]=px[i+1]=px[i+2]=v}k.putImageData(d,0,0)}catch(e){}
+  return c}
+const OCR_ROT={nome:"Nome",cpf:"CPF",rg:"RG",org:"Órgão emissor",nasc:"Nascimento",nac:"Nacionalidade"};
 async function ocrFicha(inp){
-  const f=inp.files[0],card=inp.closest(".card");if(!f||!card)return;toast("Lendo o documento… pode levar até 1 minuto");
-  try{if(!window.Tesseract)await loadJs(TESS);const img=await shrink(f,2000,.9);const w=await Tesseract.createWorker("por");let txt="";try{txt=(await w.recognize(img)).data.text||""}finally{w.terminate()}
-    const x=extrairDoc(txt),got=[];for(const k in x){const i=card.querySelector(`[name=${k}]`);if(i&&!i.value.trim()){i.value=x[k];got.push(k)}}
-    toast(got.length?"Preenchi: "+got.map(k=>({nome:"nome",cpf:"CPF",rg:"RG",org:"órgão",nasc:"nascimento",nac:"nacionalidade"}[k]||k)).join(", ")+". Confira antes de salvar.":"Não consegui ler os dados. Tente uma foto mais nítida, reta e com luz.")}
+  const f=inp.files[0],card=inp.closest(".card");if(!f||!card)return;const ant=card.querySelector(".ocrbox");if(ant)ant.remove();toast("Lendo o documento… pode levar até 1 minuto");
+  try{if(!window.Tesseract)await loadJs(TESS);const w=await Tesseract.createWorker("por");let x={},melhor="";
+    try{for(const rot of[0,90,270]){const txt=(await w.recognize(await ocrImg(f,rot))).data.text||"",y=extrairDoc(txt);if(Object.keys(y).length>Object.keys(x).length){x=y;melhor=txt}if(Object.keys(x).length>=3)break;if(rot===0)toast("Tentando com a foto virada…")}}finally{w.terminate()}
+    const ks=Object.keys(x).filter(k=>OCR_ROT[k]&&card.querySelector(`[name=${k}]`));
+    if(!ks.length){toast(melhor.replace(/\s/g,"").length>40?"Li o texto, mas não achei nome, CPF nem RG. Fotografe só o lado com os dados, bem de perto.":"Não consegui ler a foto. Tente com mais luz, sem reflexo e com o documento enchendo a tela.");return}
+    const novos=[],difs=[];for(const k of ks){const i=card.querySelector(`[name=${k}]`),v=i.value.trim();if(!v){i.value=x[k];novos.push(k)}else if(norm(v).replace(/\W/g,"")!==norm(x[k]).replace(/\W/g,""))difs.push(k)}
+    const fmtV=(k,v)=>k==="nasc"?fmtD(v):v;
+    if(difs.length){const box=document.createElement("div");box.className="ocrbox";box.dataset.x=JSON.stringify(Object.fromEntries(difs.map(k=>[k,x[k]])));
+      box.innerHTML=`<b>O documento mostra dados diferentes da ficha</b><ul>${difs.map(k=>`<li>${esc(OCR_ROT[k])}: <b>${esc(fmtV(k,x[k]))}</b> <span class="s">(na ficha: ${esc(fmtV(k,card.querySelector(`[name=${k}]`).value))})</span></li>`).join("")}</ul><p class="hint">A leitura por foto pode errar letra ou número. Confira com o documento antes de trocar.</p><div class="wrap"><button class="btn sm pri" type="button" data-a="ocrUsar">Trocar pelos dados do documento</button><button class="btn sm" type="button" data-a="ocrNao">Manter a ficha</button></div>`;
+      card.querySelector(".ph").after(box)}
+    toast(novos.length?"Preenchi: "+novos.map(k=>OCR_ROT[k].toLowerCase()).join(", ")+". Confira antes de salvar.":difs.length?"Li o documento. Veja as diferenças no topo da ficha.":"Li o documento e os dados batem com a ficha ✓")}
   catch(e){toast("Não consegui ler o documento agora. Confira a internet.")}finally{inp.value=""}
 }
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-03i";
+const APPV="2026-12-04a";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV)$("#upd").hidden=false}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -1840,7 +1856,7 @@ const A={
   pcAdd:()=>{const b=$("#pcs");if(!b)return;const n=b.querySelectorAll(".pc").length;b.insertAdjacentHTML("beforeend",pCard({nac:"Brasileira"},n,b.dataset.rot||"Pessoa"));ctFalta()},
   pcDel:(v,t)=>{t.closest(".pc").remove();ctFalta();cfPrev()},
   dbAdd:()=>{$("#dbs").insertAdjacentHTML("beforeend",dbRow({desc:"",venc:"",valor:""}));cfPrev()},dbDel:(v,t)=>{t.closest(".db").remove();cfPrev()},
-  viTipo:v=>{if(VI){VI.tipo=v;renderVist()}},viFotoDel:v=>{if(!VI)return;const[ci,ii,...pp]=String(v).split("|"),p=pp.join("|"),c=VI.comodos[+ci];if(!c)return;const arr=ii===""?c.fotos:(c.itens[+ii]||{}).fotos;if(!arr)return;const k=arr.indexOf(p);if(k<0)return;arr.splice(k,1);renderVist();toast("Foto apagada",()=>{arr.splice(k,0,p);renderVist()})},viAddI:v=>{if(VI){VI.comodos[+v].itens.push({item:"",estado:"Bom",obs:""});renderVist()}},
+  viTipo:v=>{if(VI){VI.tipo=v;renderVist()}},ocrUsar:(v,t)=>{const b=t&&t.closest(".ocrbox"),card=b&&b.closest(".card");if(!b)return;let x={};try{x=JSON.parse(b.dataset.x||"{}")}catch(e){}for(const k in x){const i=card.querySelector(`[name=${k}]`);if(i)i.value=x[k]}b.remove();toast("Ficha atualizada com o documento. Confira e toque em Salvar.")},ocrNao:(v,t)=>{const b=t&&t.closest(".ocrbox");if(b)b.remove()},viFotoDel:v=>{if(!VI)return;const[ci,ii,...pp]=String(v).split("|"),p=pp.join("|"),c=VI.comodos[+ci];if(!c)return;const arr=ii===""?c.fotos:(c.itens[+ii]||{}).fotos;if(!arr)return;const k=arr.indexOf(p);if(k<0)return;arr.splice(k,1);renderVist();toast("Foto apagada",()=>{arr.splice(k,0,p);renderVist()})},viAddI:v=>{if(VI){VI.comodos[+v].itens.push({item:"",estado:"Bom",obs:""});renderVist()}},
   viAddC:()=>{if(VI){VI.comodos.push({nome:"Novo cômodo",itens:itensPadrao(""),obs:"",fotos:[]});renderVist()}},viDelC:v=>{if(VI){VI.comodos.splice(+v,1);renderVist()}},
   svNew:v=>openServ("",v),svAg:v=>openServ("",v,1),svCpAdd:()=>{const b=$("#svCp");if(!b)return;b.insertAdjacentHTML("beforeend",svCpRow({}));const i=b.querySelectorAll("[data-cpt]");i[i.length-1].focus()},svCpDel:(v,t)=>{const r=t&&t.closest(".cprow");if(r)r.remove()},svFeito:()=>{const f=$("#fSv");if(!f)return;f.dataset.feito="1";saveServ(f)},svEd:v=>openServ(v),svDel:v=>{const s=diario.find(x=>x.id===v);delWithUndo("diario",diario,v,"Serviço");renderDiario();if(s&&s.imv)openUnit(s.imv,true)},
   diF:v=>{fDi=v;renderDiario()},diRel:()=>diRel(),
