@@ -316,6 +316,28 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink);box-sh
 form label,form .lbl{font-weight:700;color:color-mix(in srgb,var(--ink) 78%,var(--mute))}
 #panel h3::before{content:"";display:inline-block;width:6px;height:17px;border-radius:3px;margin-right:9px;background:var(--acc);box-shadow:inset 0 0 0 1.5px #121110;vertical-align:-2px}
 input[type=date],input[type=month]{font-size:15px;white-space:nowrap}input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;white-space:nowrap}
+
+/* ===== Vida 2: tela inicial com cor que significa algo + movimento curto (some com "reduzir movimento") ===== */
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+.ring{transition:--p 1.1s cubic-bezier(.2,.8,.2,1)}
+.ring::before{background:conic-gradient(var(--in) calc(var(--p,0)*1%),var(--line) 0)}
+.ring::after{content:"";position:absolute;inset:14px;border-radius:50%;background:color-mix(in srgb,var(--in) 7%,var(--plane));z-index:0}.ring>div{position:relative;z-index:1}
+.kpi.k-ok{background:color-mix(in srgb,var(--in) 11%,var(--plane));border-color:color-mix(in srgb,var(--in) 45%,var(--line))}.kpi.k-ok b{color:var(--in)}
+.kpi.k-open{background:color-mix(in srgb,#f59e0b 13%,var(--plane));border-color:color-mix(in srgb,#f59e0b 50%,var(--line))}.kpi.k-open b{color:var(--pend)}
+.kpi.k-late{background:color-mix(in srgb,var(--out) 10%,var(--plane));border-color:color-mix(in srgb,var(--out) 45%,var(--line))}.kpi.k-late b{color:var(--out)}
+.kpi.k-ok span,.kpi.k-open span,.kpi.k-late span{color:var(--ink);font-weight:700;font-size:12.5px;white-space:nowrap}
+.kpi.k-ok span::before,.kpi.k-open span::before,.kpi.k-late span::before{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;content:"";vertical-align:1px}
+.kpi.k-ok span::before{background:var(--in)}.kpi.k-open span::before{background:#f59e0b}.kpi.k-late span::before{background:var(--out)}
+button.kpi{box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 14%,transparent);transition:transform .07s ease,box-shadow .07s ease}button.kpi:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+/* Pix: só o símbolo na cor do Pix; o botão continua neutro para não brigar com o amarelo */
+.btn.btn[data-a="pix"]::before,.btn.btn[data-a="pixCopy"]::before{background:light-dark(#12a594,#3fd0c2)}
+/* entrada das telas e dos quadros */
+@keyframes vin{from{opacity:0;transform:translateY(10px)}}
+.view.on>*{animation:vin .32s cubic-bezier(.2,.8,.2,1) both}.view.on>*:nth-child(2){animation-delay:.04s}.view.on>*:nth-child(3){animation-delay:.08s}.view.on>*:nth-child(4){animation-delay:.12s}.view.on>*:nth-child(n+5){animation-delay:.16s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}}
+.badge:not(:empty){animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+nav.tabs button.on svg{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+@media (prefers-reduced-motion:reduce){.view.on>*,.badge:not(:empty),nav.tabs button.on svg{animation:none}.ring,button.kpi{transition:none}}
 </style>
 </head>
 <body>
@@ -339,7 +361,7 @@ input[type=date],input[type=month]{font-size:15px;white-space:nowrap}input[type=
     <div id="next"></div>
     <h3>Precisa de atenção</h3>
     <div id="alerts"></div>
-    <div class="legend"><span><i style="background:var(--acc)"></i>dinheiro e ação principal</span><span><i style="background:var(--coral)"></i>cobrança e atraso</span><span><i style="background:var(--line)"></i>todo o resto</span></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>ação principal</span><span><i style="background:var(--in)"></i>dinheiro que entrou</span><span><i style="background:#f59e0b"></i>em aberto</span><span><i style="background:var(--out)"></i>atraso e saída</span></div>
   </section>
 
   <section class="view" id="v-imoveis">
@@ -551,10 +573,10 @@ function renderInicio(){
   const{y,m}=cur,k=mk(y,m);document.querySelectorAll(".mLabel").forEach(e=>e.textContent=`${MES[m]} ${y}`);
   let prev=0,rec=0,c={pago:0,aberto:0,atrasado:0};const byL={};
   for(const u of units){const s=status(u,y,m);if(s==="vago"||s==="na")continue;prev+=+u.alu||0;if(s==="acordo"){c.atrasado++;continue}c[s]++;if(s==="pago"){const v=rentPaid(u,k)||(+u.alu||0);rec+=v;const r=recK(u);byL[r]=(byL[r]||0)+v}}
-  $("#hRec").textContent=brl(rec);
+  conta($("#hRec"),Math.round(rec*100)/100,brl);
   $("#hOf").textContent=`de aluguel recebido, de ${brl(prev)} previstos · falta ${brl(Math.max(prev-rec,0))}`;
   $("#hBar").style.width=(prev?Math.min(100,Math.round(rec/prev*100)):0)+"%";
-  $("#kPago").textContent=c.pago;$("#kAberto").textContent=c.aberto;$("#kAtr").textContent=c.atrasado;
+  conta($("#kPago"),c.pago,Math.round);conta($("#kAberto"),c.aberto,Math.round);conta($("#kAtr"),c.atrasado,Math.round);
   $("#hSplit").innerHTML=splitHtml(byL);
   const in30=addDays(TODAY,30),in60=addDays(TODAY,60),al=[];
   units.filter(u=>status(u,y,m)==="atrasado").sort((a,b)=>encargos(b,y,m).dias-encargos(a,y,m).dias).forEach(u=>{const e=encargos(u,y,m);al.push({u,k:"late",t:`${u.id} · ${u.inq}`,s:`${e.dias} dias de atraso · hoje ${brl(e.total)}`,b:`<button class="btn sm pri" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button>`})});
@@ -575,6 +597,9 @@ function renderInicio(){
 const nomeDono=()=>first(((G.locadores||{})[LKEYS()[0]]||{}).nome||G.dados.procNome||"");
 const saud=()=>{const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"};
 function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo&&st.last!==TODAY){st.n=st.last===addDays(TODAY,-1)?(st.n||0)+1:1;st.last=TODAY;lsSet("kn_streak",st)}return st.last===TODAY||st.last===addDays(TODAY,-1)?st.n||0:0}
+function conta(el,to,fmt){if(!el)return;const de=+el.dataset.n||0;el.dataset.n=to;let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+  if(rm||de===to||!loaded||document.hidden){el.textContent=fmt(to);return}const t0=performance.now(),D=650;cancelAnimationFrame(el._r);
+  const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(k<1?de+(to-de)*e:to);if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
 function homeExtras(al,c,rec,prev){
   const urg=al.filter(a=>a.k==="late"||a.k==="new"),isCur=cur.y===now.getFullYear()&&cur.m===now.getMonth();
   const n=loaded&&isCur?streakUpd(!urg.length):0,nm=nomeDono(),pct=prev?Math.min(100,Math.round(rec/prev*100)):0;
@@ -1467,7 +1492,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04m";
+const APPV="2026-12-04n";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
