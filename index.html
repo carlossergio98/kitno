@@ -381,6 +381,35 @@ nav.tabs button.on svg{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 .pp .ps i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
 .pp .ps.ok{color:var(--mute);font-weight:600}.pp .ps.ok i{background:var(--in);border-color:var(--in)}
 .pp .ps.prox i{border-color:#121110;box-shadow:0 0 0 3px var(--acc)}.pp .ps span{margin-left:auto;white-space:nowrap;flex:none;font-size:13px;color:var(--mute);font-weight:600;text-decoration:none}
+
+/* ===== Vida 4: movimento com "mola" (inspirado em Motion, Sonner e Magic UI, feito sem biblioteca). Tudo some com "reduzir movimento" ===== */
+/* folha sobe com mola e desce ao fechar; fundo escurece suave */
+@keyframes shIn{from{background:rgba(0,0,0,0)}}@keyframes pnIn{0%{transform:translateY(100%)}62%{transform:translateY(-7px)}100%{transform:none}}@keyframes pnOut{to{transform:translateY(100%)}}@keyframes shOut{to{background:rgba(0,0,0,0)}}
+.sheet.on{animation:shIn .28s ease-out}.sheet.on .panel{animation:pnIn .44s cubic-bezier(.22,.9,.3,1)}
+.sheet.on.out{animation:shOut .17s ease-in forwards}.sheet.on.out .panel{animation:pnOut .17s ease-in forwards}
+/* aba ativa: a pílula amarela desliza de uma aba para a outra */
+nav.tabs{--ti:0}nav.tabs::before{content:"";position:absolute;z-index:0;top:10px;height:32px;width:56px;border-radius:99px;background:var(--acc);left:calc(4px + (100% - 8px) / 5 * var(--ti) + (100% - 8px) / 10 - 28px);transition:left .42s cubic-bezier(.3,1.35,.5,1)}
+nav.tabs button{z-index:1}nav.tabs button.on svg{background:transparent}
+/* aviso (toast) entra com mola e mostra o tempo que resta para desfazer */
+@keyframes tsIn{0%{transform:translate(-50%,26px) scale(.92);opacity:0}60%{transform:translate(-50%,-4px) scale(1.02);opacity:1}100%{transform:translate(-50%,0) scale(1)}}@keyframes tsBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.toast{overflow:hidden}.toast.in{animation:tsIn .36s cubic-bezier(.2,.9,.3,1)}
+.toast.in.des::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--acc);transform-origin:left;animation:tsBar var(--td,6s) linear forwards}
+/* brilho que atravessa só o botão principal da tela (um por vez, para o olho ir nele) */
+@keyframes brilho{0%,72%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
+#next .btn,.hero .btn[data-a="pagar"],#panel>.card:first-of-type .btn[data-a="pagar"],#fPag button[type=submit]{position:relative;overflow:hidden}
+#next .btn::after,.hero .btn[data-a="pagar"]::after,#panel>.card:first-of-type .btn[data-a="pagar"]::after,#fPag button[type=submit]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:brilho 4.2s ease-in-out infinite;pointer-events:none}
+/* próximo passo urgente "respira" */
+@keyframes pulsa{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 70%,transparent)}70%,100%{box-shadow:0 0 0 12px transparent}}
+.next:not(.done){animation:pulsa 2.6s ease-out infinite}
+/* linhas das listas entram em cascata só quando você troca de aba */
+.view.stg .list .row,.view.stg .mTile,.view.stg .grp{animation:vin .34s cubic-bezier(.2,.8,.2,1) both}
+.view.stg .list .row:nth-child(2),.view.stg .mTile:nth-child(2){animation-delay:.03s}.view.stg .list .row:nth-child(3),.view.stg .mTile:nth-child(3){animation-delay:.06s}.view.stg .list .row:nth-child(4),.view.stg .mTile:nth-child(4){animation-delay:.09s}.view.stg .list .row:nth-child(5),.view.stg .mTile:nth-child(5){animation-delay:.12s}.view.stg .list .row:nth-child(6),.view.stg .mTile:nth-child(6){animation-delay:.15s}.view.stg .list .row:nth-child(n+7),.view.stg .mTile:nth-child(n+7){animation-delay:.18s}
+/* mês cheio: o anel ganha um brilho */
+@keyframes aura{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--in) 60%,transparent))}}
+.ring.cheio{animation:aura 2.8s ease-in-out infinite}
+/* cartões e quadros afundam de leve ao toque */
+.mTile:active,.card .row:active{transform:scale(.975)}
+@media (prefers-reduced-motion:reduce){.sheet.on,.sheet.on .panel,.sheet.on.out,.sheet.on.out .panel,.toast.in,.toast.in.des::after,#next .btn::after,.hero .btn[data-a="pagar"]::after,#fPag button[type=submit]::after,.next:not(.done),.view.stg .list .row,.view.stg .mTile,.view.stg .grp,.ring.cheio,#panel>.card:first-of-type .btn[data-a="pagar"]::after{animation:none;}nav.tabs::before{transition:none}#next .btn::after,.hero .btn[data-a="pagar"]::after,#fPag button[type=submit]::after{display:none}}
 </style>
 </head>
 <body>
@@ -601,11 +630,12 @@ function sugTpl(u,y,m){
 
 /* ---------- UI helpers ---------- */
 let undoFn=null;
-function toast(t,undo){const e=$("#toast");$("#toastT").textContent=t;undoFn=undo||null;$("#toastB").hidden=!undo;e.style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>{e.style.display="none";undoFn=null},undo?6000:2400)}
+function toast(t,undo){const e=$("#toast");$("#toastT").textContent=t;undoFn=undo||null;$("#toastB").hidden=!undo;e.style.display="flex";e.classList.remove("in","des");void e.offsetWidth;e.style.setProperty("--td",(undo?6000:2400)+"ms");e.classList.add("in");if(undo)e.classList.add("des");clearTimeout(toast.h);toast.h=setTimeout(()=>{e.style.display="none";undoFn=null},undo?6000:2400)}
 const setSync=t=>$("#sync").textContent=t;
 let sheetKind=null,sheetArg=null;
-function openSheet(h,kind,arg){$("#panel").innerHTML=h;$("#sheet").classList.add("on");$("#panel").scrollTop=0;sheetKind=kind||null;sheetArg=arg||null}
-function closeSheet(){$("#sheet").classList.remove("on");sheetKind=null}
+function openSheet(h,kind,arg){clearTimeout(closeSheet.h);$("#sheet").classList.remove("out");$("#panel").innerHTML=h;$("#sheet").classList.add("on");$("#panel").scrollTop=0;sheetKind=kind||null;sheetArg=arg||null}
+function closeSheet(){const s=$("#sheet");sheetKind=null;clearTimeout(closeSheet.h);let rm=true;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+  if(rm||!s.classList.contains("on")){s.classList.remove("on","out");return}s.classList.add("out");closeSheet.h=setTimeout(()=>s.classList.remove("on","out"),170)}
 const head=(t,sub)=>`<div class="ph"><div>${sub?`<span class="hint">${sub}</span>`:""}<h2>${t}</h2></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>`;
 
 /* ---------- render ---------- */
@@ -655,7 +685,7 @@ function homeExtras(al,c,rec,prev){
   const urg=al.filter(a=>a.k==="late"||a.k==="new"),isCur=cur.y===now.getFullYear()&&cur.m===now.getMonth();
   const n=loaded&&isCur?streakUpd(!urg.length):0,nm=nomeDono(),pct=prev?Math.min(100,Math.round(rec/prev*100)):0;
   $("#hello").innerHTML=`<div><h2>${saud()}${nm?", "+esc(nm):""}</h2><p>${!loaded?"Carregando…":urg.length?`${urg.length} ${urg.length>1?"coisas pedem":"coisa pede"} sua atenção`:"Tudo sob controle por aqui"}</p>${loaded&&isCur?semana():""}</div>${n>1?`<span class="streak" title="Dias seguidos sem pendência urgente">🔥 ${n} dias em dia</span>`:""}`;
-  $("#hPct").textContent=prev?pct+"%":"–";$("#hRing").style.setProperty("--p",pct);$("#hero").classList.toggle("full",pct>=100);
+  $("#hPct").textContent=prev?pct+"%":"–";$("#hRing").style.setProperty("--p",pct);$("#hero").classList.toggle("full",pct>=100);$("#hRing").classList.toggle("cheio",pct>=100);
   $("#bInicio").textContent=urg.length?String(urg.length):"";if(loaded&&isCur)setBadge(urg.length);$("#bCob").textContent=c.atrasado?String(c.atrasado):"";
   primeirosPassos();
   const nx=$("#next");if(!loaded){nx.innerHTML="";nx.className="";return}
@@ -1552,7 +1582,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04q";
+const APPV="2026-12-04r";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -2002,7 +2032,7 @@ function csvCaixa(){const qv=v=>`"${String(v??"").replace(/"/g,'""')}"`;return["
 
 /* ---------- eventos ---------- */
 const A={
-  tab:v=>{if(v==="mais")maisMenu();tab=v;{const mm=$("main");if(mm)mm.scrollTop=0}document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="mais")renderMais();scrollTo(0,0);requestAnimationFrame(fitK)},
+  tab:v=>{if(v==="mais")maisMenu();tab=v;{const mm=$("main");if(mm)mm.scrollTop=0}document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach((b,i)=>{const on=b.dataset.v===v;b.classList.toggle("on",on);if(on)$("nav.tabs").style.setProperty("--ti",i)});{const vw=$("#v-"+v);if(vw){vw.classList.add("stg");clearTimeout(vw._s);vw._s=setTimeout(()=>vw.classList.remove("stg"),700)}}if(v==="mais")renderMais();scrollTo(0,0);requestAnimationFrame(fitK)},
   mv:v=>{let m=cur.m+ +v,y=cur.y;if(m<0){m=11;y--}if(m>11){m=0;y++}cur={y,m};render()},
   open:v=>openUnit(v),close:()=>closeSheet(),
   cell:v=>{const u=unitById(sheetArg);if(!u)return;const k=mk(detY,+v),o=(u.pg||{})[k]||"",nx={"":"P",P:"X",A:"",X:"",C:""}[o];const pg={...(u.pg||{})};if(nx)pg[k]=nx;else delete pg[k];u.pg=pg;saveDoc("imoveis",u);render();openUnit(u.id,true)},
