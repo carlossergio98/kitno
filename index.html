@@ -410,6 +410,10 @@ nav.tabs button{z-index:1}nav.tabs button.on svg{background:transparent}
 /* cartões e quadros afundam de leve ao toque */
 .mTile:active,.card .row:active{transform:scale(.975)}
 @media (prefers-reduced-motion:reduce){.sheet.on,.sheet.on .panel,.sheet.on.out,.sheet.on.out .panel,.toast.in,.toast.in.des::after,#next .btn::after,.hero .btn[data-a="pagar"]::after,#fPag button[type=submit]::after,.next:not(.done),.view.stg .list .row,.view.stg .mTile,.view.stg .grp,.ring.cheio,#panel>.card:first-of-type .btn[data-a="pagar"]::after{animation:none;}nav.tabs::before{transition:none}#next .btn::after,.hero .btn[data-a="pagar"]::after,#fPag button[type=submit]::after{display:none}}
+
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.thumbs:empty{display:none}.th{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line);border:1px solid var(--line)}.th img{width:100%;height:100%;object-fit:cover;display:block}
+.thx{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(18,17,16,.78);color:#fff;font-size:20px;line-height:1;font-weight:700}
+.tcr{display:grid;grid-template-columns:minmax(0,1.2fr) 72px minmax(0,1.2fr);gap:8px;margin:8px 0}.tcr input[readonly]{background:transparent;border-color:transparent;font-weight:700;padding-left:0}
 </style>
 </head>
 <body>
@@ -567,7 +571,7 @@ function status(u,y,m){
   if(v==="X")return"na";
   if(v==="C")return"acordo";
   if(u.desde&&k<u.desde)return"na";
-  if(v==="A")return"atrasado";
+  if(v==="A"&&today>vencD(u,y,m))return"atrasado"; /* marca antiga de "atrasado": só conta depois do vencimento */
   return today>vencD(u,y,m)?"atrasado":"aberto";
 }
 function encargos(u,y,m){
@@ -797,6 +801,7 @@ function openUnit(id,keep){
   openSheet(`${head(esc(u.id),`${esc(u.tipo)} · ${esc(u.cid)}`)}<div class="hint">${esc(u.end)}</div>
   <div class="hero" style="margin-top:14px"><div style="font-weight:700;font-size:18px">${esc(u.inq||"Sem inquilino")}</div><div class="hint">${esc(u.tel||"sem telefone")} · ${brl(u.alu)} · dia ${esc(u.dia||"—")}${recK(u)?` · recebe: ${esc(locFull(recK(u)))}`:""}</div>${score(u)}
   <div class="wrap">${u.st==="Ocupado"?`<button class="btn pri" data-a="pagar" data-v="${esc(u.id)}">Registrar pagamento</button><button class="btn" data-a="cobrar" data-v="${esc(u.id)}">Mensagem</button><button class="btn" data-a="pix" data-v="${esc(u.id)}">Pix</button>`:""}${tel?`<a class="btn" href="tel:${digits(u.tel)}">Ligar</a>`:""}<button class="btn" data-a="edit" data-v="${esc(u.id)}">Editar</button><button class="btn" data-a="troca" data-v="${esc(u.id)}">${u.st==="Ocupado"?"Trocar inquilino":"Novo inquilino"}</button></div></div>
+  ${casaRes(u)}
   ${docsHtml}
   <div class="ph" style="align-items:center"><h3>Pagamentos ${detY}</h3><div class="acts"><button class="btn sm" data-a="yr" data-v="-1" aria-label="Ano anterior">‹</button><button class="btn sm" data-a="yr" data-v="1" aria-label="Próximo ano">›</button></div></div>
   <div class="months">${cells}</div><p class="hint">Toque no mês para trocar: pago → não se aplica → automático (o app calcula sozinho se está em aberto ou atrasado pelo dia do vencimento). Para guardar valor e gerar recibo, use "Registrar pagamento".</p>
@@ -877,6 +882,34 @@ function openPortal(id){const u=unitById(id);if(!u)return;const on=!!u.portal,ms
   ${on?`<div class="card"><b>Link ativo</b><p class="hint" id="ptUrl" style="word-break:break-all;margin:6px 0 0">${esc(portalUrl(u))}</p></div><div class="wrap">${wa(u.tel,msg)?`<a class="btn" href="${esc(wa(u.tel,msg))}" target="_blank" rel="noopener">Enviar no WhatsApp</a>`:""}<button class="btn" data-a="portalCp" data-v="${esc(u.id)}">Copiar link</button><a class="btn" href="${esc(portalUrl(u))}" target="_blank" rel="noopener">Ver como ele vê</a></div><p class="hint">Quem tiver o link vê os recibos deste inquilino. Se ele perder o celular ou o link vazar, desative e crie outro.</p><div class="wrap"><button class="btn del" data-a="portalOff" data-v="${esc(u.id)}">Desativar link</button><button class="btn" data-a="open" data-v="${esc(u.id)}">Voltar</button></div>`
   :`<p class="hint">Ele vê: nome, endereço do imóvel, valor do aluguel, situação do mês, parcelas da caução e os recibos dele. Não vê outros imóveis nem inquilinos anteriores.</p><div class="wrap"><button class="btn pri" data-a="portalOn" data-v="${esc(u.id)}">Criar link</button><button class="btn" data-a="open" data-v="${esc(u.id)}">Voltar</button></div>`}`,"portal",id)}
 function portalSet(id,on){const u=unitById(id);if(!u)return;if(on)u.portal=portalTok();else delete u.portal;saveDoc("imoveis",u);cache();openPortal(id);toast(on?"Link criado":"Link desativado. O antigo não abre mais.")}
+/* ---------- fotos e tomadas da casa: para mostrar a quem quer alugar ---------- */
+const COMODOS=["Cozinha","Quarto","Sala","Banheiro","Área de serviço"],VOLTS=[["","Não sei"],["110","110 V"],["220","220 V"],["bi","110 V e 220 V"]];
+const voltTx=v=>({"110":"110 V","220":"220 V","bi":"110 V e 220 V"}[v]||"");
+let CASA=null;
+function casaRes(u){const a=u.casa||{},nf=(a.fotos||[]).length,nt=(a.tom||[]).filter(t=>t.q||t.v).length;
+  return`<h3>Fotos e tomadas da casa</h3><p class="hint">${nf||nt?`${nf} foto${nf===1?"":"s"} · tomadas de ${nt} cômodo${nt===1?"":"s"} anotadas.`:"Guarde as fotos e a voltagem das tomadas para mandar a quem quer alugar."}</p><div class="wrap"><button class="btn" data-a="casa" data-v="${esc(u.id)}">${nf||nt?"Ver, editar e enviar":"Adicionar fotos e tomadas"}</button></div>`}
+function casaTexto(u,a){const L=[`${u.tipo||"Imóvel"} para alugar${u.cid?" em "+u.cid:""}`,u.end?u.end.replace(/\s*[—-]\s*Casa.*$/i,""):"",+u.alu?`Aluguel: ${brl(u.alu)} por mês`:""].filter(Boolean);
+  const t=(a.tom||[]).filter(x=>x.q||x.v);if(t.length)L.push("","Tomadas:",...t.map(x=>`• ${x.c}: ${x.q?x.q+" tomada"+(+x.q===1?"":"s"):"tomadas"}${voltTx(x.v)?" ("+voltTx(x.v)+")":""}`));
+  if((a.desc||"").trim())L.push("",a.desc.trim());return L.join("\n")}
+function casaLer(){const f=$("#fCasa");if(!f||!CASA)return;CASA.tom=[...f.querySelectorAll("[data-tc]")].map(r=>({c:(r.querySelector("[name=c]").value||"").trim(),q:r.querySelector("[name=q]").value,v:r.querySelector("[name=v]").value})).filter(t=>t.c);CASA.desc=f.querySelector("[name=desc]").value}
+async function openCasa(id,manter){const u=unitById(id);if(!u)return;if(!manter||!CASA||CASA.id!==id){const a=u.casa||{};CASA={id,fotos:[...(a.fotos||[])],tom:COMODOS.map(c=>(a.tom||[]).find(t=>t.c===c)||{c,q:"",v:""}).concat((a.tom||[]).filter(t=>!COMODOS.includes(t.c))),desc:a.desc||"",up:0}}
+  const a=CASA,urls=await signed(a.fotos);
+  openSheet(`${head("Fotos e tomadas da casa",esc(u.id)+(u.end?" · "+esc(u.end):""))}<form id="fCasa" data-id="${esc(u.id)}">
+  <h3>Fotos</h3><div class="thumbs">${a.fotos.map((p,i)=>`<div class="th">${urls[i]?`<img src="${esc(urls[i])}" alt="Foto ${i+1} da casa">`:""}<button type="button" class="thx" data-a="casaFx" data-v="${i}" aria-label="Tirar a foto ${i+1}">×</button></div>`).join("")}</div>${a.up?`<p class="hint">Enviando ${a.up} foto${a.up>1?"s":""}…</p>`:""}
+  <div class="wrap"><label class="btn fbtn">+ Fotos<input type="file" accept="image/*" multiple data-casafoto hidden></label></div>
+  <h3>Tomadas por cômodo</h3><p class="hint">Quantas tomadas tem e qual a voltagem. Deixe em branco o que não souber.</p>
+  ${a.tom.map(t=>`<div class="tcr" data-tc><input name="c" value="${esc(t.c)}" aria-label="Cômodo" ${COMODOS.includes(t.c)?"readonly":""}><input name="q" type="number" min="0" max="40" inputmode="numeric" placeholder="Qtd." value="${esc(t.q)}" aria-label="Quantidade de tomadas em ${esc(t.c)}"><select name="v" aria-label="Voltagem em ${esc(t.c)}">${VOLTS.map(([v,l])=>`<option value="${v}"${t.v===v?" selected":""}>${l}</option>`).join("")}</select></div>`).join("")}
+  <div class="wrap"><button class="btn sm" type="button" data-a="casaMais">+ Outro cômodo</button></div>
+  <label>Observações para quem vai ver</label><textarea name="desc" rows="3" placeholder="Ex.: água inclusa, aceita pet, perto do ponto de ônibus">${esc(a.desc)}</textarea>
+  <div class="wrap"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-a="casaEnv">Enviar para interessado</button><button class="btn" type="button" data-a="open" data-v="${esc(u.id)}">Voltar</button></div></form>`,"casa",id)}
+function casaSalvar(silencio){if(!CASA)return null;casaLer();const u=unitById(CASA.id);if(!u)return null;u.casa={fotos:[...CASA.fotos],tom:CASA.tom.filter(t=>t.q||t.v||!COMODOS.includes(t.c)),desc:CASA.desc.trim()};saveDoc("imoveis",u);cache();if(!silencio){toast("Fotos e tomadas salvas");openUnit(u.id,true)}return u}
+async function casaFotos(inp){const files=[...inp.files];if(!files.length||!CASA)return;casaLer();const a=CASA;a.up+=files.length;openCasa(a.id,true);
+  for(const f of files){try{a.fotos.push(await upFoto(f,`${user.id}/casa/${a.id}/${Date.now()}-${Math.random().toString(36).slice(2,6)}.jpg`))}catch(e){toast("Uma foto não subiu. Confira a internet.")}a.up--}
+  if(CASA===a){casaSalvar(true);if(sheetKind==="casa")openCasa(a.id,true)}}
+async function casaEnviar(){const u=casaSalvar(true);if(!u)return;const a=u.casa,tx=casaTexto(u,a);toast("Preparando…");let files=[];
+  try{const urls=await signed(a.fotos.slice(0,10));for(let i=0;i<urls.length;i++){if(!urls[i])continue;const b=await(await fetch(urls[i])).blob();files.push(new File([b],`${slug(u.id)}-${i+1}.jpg`,{type:"image/jpeg"}))}}catch(e){files=[]}
+  try{if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:tx});return}if(navigator.share){await navigator.share({text:tx});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(tx);toast("Texto copiado. Cole no WhatsApp e anexe as fotos.")}catch(e){toast("Não consegui compartilhar neste aparelho")}}
 function openCau(id){const u=unitById(id);if(!u)return;const P=u.cauPl,cau=+u.cau||0,vista=P?cauAloc(u).vista:0;
   openSheet(`${head("Parcelas da caução",esc(u.id)+" · "+esc(first(u.inq)))}<form id="fCau" data-id="${esc(u.id)}"><p class="hint">Diga como a caução foi combinada. O app coloca a parcela sozinho em cada pagamento e avisa qual é.</p><div class="two"><div><label>Caução total (R$)</label><input name="cau" type="number" step="0.01" inputmode="decimal" value="${esc(cau||"")}" required></div><div><label>Entrada à vista (R$)</label><input name="vista" type="number" step="0.01" inputmode="decimal" value="${esc(vista||"")}" placeholder="0"></div><div><label>Parcelas do restante</label><input name="n" type="number" min="1" max="12" inputmode="numeric" value="${esc(P?P.n:6)}"></div><div><label>1ª parcela no mês</label><input name="de" type="month" value="${esc(P&&P.de||mk(cur.y,cur.m))}"></div></div><div class="wrap"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-a="open" data-v="${esc(u.id)}">Voltar</button></div></form>`,"cau",id)}
 function saveCau(fm){const u=unitById(fm.dataset.id);if(!u)return;const d=Object.fromEntries(new FormData(fm).entries()),cau=Number(d.cau)||0,vista=Math.min(cau,Math.max(0,Number(d.vista)||0)),n=Math.min(12,Math.max(1,Math.round(+d.n)||1)),resto=Math.round((cau-vista)*100)/100;
@@ -1587,7 +1620,7 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04s";
+const APPV="2026-12-04t";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
@@ -2049,7 +2082,7 @@ const A={
   undo:v=>{const u=unitById(v);const k=mk(cur.y,cur.m);const pg={...(u.pg||{})};delete pg[k];u.pg=pg;saveDoc("imoveis",u);render();toast("Marcação desfeita (o lançamento no caixa continua — exclua lá se precisar)")},
   reciboM:v=>{const k=mk(cur.y,cur.m);const l=lanc.find(x=>x.imv===v&&x.ref===k&&x.tipo==="E"&&x.cat==="Aluguel");if(l)openRecibo(l.comp||l.id);else openPagar(v)},
   recibo:v=>openRecibo(v),rCopy:()=>copyRecibo(),rSave:()=>saveRecibo(),
-  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),portal:v=>openPortal(v),portalOn:v=>portalSet(v,true),portalOff:v=>portalSet(v,false),portalCp:v=>{const u=unitById(v);if(u&&u.portal)navigator.clipboard.writeText(portalUrl(u)).then(()=>toast("Link copiado"),()=>toast("Não foi possível copiar"))},ppX:()=>{lsSet("kn_pp_x",1);primeirosPassos();toast("Primeiros passos escondidos")},cauEd:v=>openCau(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
+  lanc:v=>openLanc("",{tipo:v,cat:v==="S"?G.listas.cat[0]:"Outros"}),lancEd:v=>openLanc(v),casa:v=>openCasa(v),casaFx:v=>{if(!CASA)return;casaLer();CASA.fotos.splice(+v,1);casaSalvar(true);openCasa(CASA.id,true);toast("Foto retirada")},casaMais:()=>{if(!CASA)return;casaLer();CASA.tom.push({c:"Outro cômodo",q:"",v:""});openCasa(CASA.id,true)},casaEnv:()=>casaEnviar(),portal:v=>openPortal(v),portalOn:v=>portalSet(v,true),portalOff:v=>portalSet(v,false),portalCp:v=>{const u=unitById(v);if(u&&u.portal)navigator.clipboard.writeText(portalUrl(u)).then(()=>toast("Link copiado"),()=>toast("Não foi possível copiar"))},ppX:()=>{lsSet("kn_pp_x",1);primeirosPassos();toast("Primeiros passos escondidos")},cauEd:v=>openCau(v),payDel:v=>payDel(v),lancDel:v=>{const l=lanc.find(x=>x.id===v);delWithUndo("lanc",lanc,v,"Lançamento");if(l)rentMark(l,false)},
   reparo:v=>openLanc("",{tipo:"S",imv:v,cat:G.listas.cat[0]}),
   restore:v=>restore(v),
   reaj:v=>confirmReaj(v),reajok:v=>applyReaj(v),
@@ -2079,7 +2112,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 $("#toastB").addEventListener("click",()=>{if(undoFn){const f=undoFn;undoFn=null;f()}$("#toast").style.display="none"});
 document.addEventListener("change",e=>{const t=e.target;if(t.name==="modoCau"){cauModoUI();return}if(sheetKind==="ir"&&["irK","irY","irM"].includes(t.id)||(sheetKind==="ir"&&t.name==="irSimpl")){if(t.id==="irK")IRS.k=t.value;if(t.id==="irY")IRS.y=+t.value;if(t.name==="irSimpl")IRS.simpl=t.checked;if(t.id==="irM"&&!MBR()){G.locadores={...G.locadores,[IRS.k]:{...(G.locadores[IRS.k]||{}),ir:t.value}};saveG()}IRS.aberto=null;renderIR();return}
-  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-fotoi]")){viFotosI(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}if(t.name==="imv"&&t.closest("[data-cora]")){const f=t.closest("[data-cora]"),m=CORA_MOV.find(x=>x.id===f.dataset.cora),u=unitById(t.value);if(m&&u&&f.alu)f.alu.value=+u.alu&&+u.alu<+m.valor?(+u.alu).toFixed(2):"";return}
+  if(t.matches("input[data-foto]")){viFotos(t);return}if(t.matches("input[data-fotoi]")){viFotosI(t);return}if(t.matches("input[data-svfoto]")){svFotos(t);return}if(t.matches("input[data-casafoto]")){casaFotos(t);return}if(t.matches("input[data-ocr]")){ocrFicha(t);return}if(t.matches("input[data-sig]")){sigPick(t);return}if(t.name==="imv"&&t.closest("[data-cora]")){const f=t.closest("[data-cora]"),m=CORA_MOV.find(x=>x.id===f.dataset.cora),u=unitById(t.value);if(m&&u&&f.alu)f.alu.value=+u.alu&&+u.alu<+m.valor?(+u.alu).toFixed(2):"";return}
   if(t.closest("#fVi")){viSet(t);return}if(t.form&&t.form.id==="fCf")cfPrev();if(t.form&&t.form.id==="fCt")ctFalta();
   if(e.target.name==="tipo"&&e.target.form&&e.target.form.id==="fLanc"){const fm=e.target.form;const d=Object.fromEntries(new FormData(fm).entries());openLanc(fm.dataset.id,{...d,tipo:e.target.value,cat:""})}});
 document.addEventListener("input",e=>{const id=e.target.id;if(id==="tcMsg"&&tcInfo){const a=$("#tcWa");if(a)a.href=wa(tcInfo.u.tel,e.target.value)}if(e.target.name==="cep"&&e.target.form&&e.target.form.getAttribute("id")==="fEdit"){clearTimeout(cepT);const t=e.target;cepT=setTimeout(()=>cepBusca(t),250)}if(id==="mTxt")syncMsg();if(id==="rMsg")syncRec();if(e.target.name==="itv")pagTot();if(e.target.form&&e.target.form.id==="fAc")acPrev();
@@ -2091,7 +2124,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const fm=e.target,id=f
   if(OP&&(fm.dataset.loc||fm.dataset.cora||["fCoraCon","fAcesso","fCad","fMod"].includes(id))){toast("Isso só o dono da conta faz");return}
   if(fm.dataset.loc){saveLoc(fm);return}if(fm.dataset.cora){coraOk(fm);return}if(id==="fCoraCon"){coraCon(fm);return}if(id==="fCad"){saveCad(fm,e.submitter&&e.submitter.value);return}if(id==="fAcesso"){saveAcesso(fm);return}if(id==="fPix")return;
   if(id==="fAss"){if(MBR()){roMsg();return}saveAss(fm);return}
-  if(id==="fPag")savePag(fm);else if(id==="fCau")saveCau(fm);else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
+  if(id==="fPag")savePag(fm);else if(id==="fCau")saveCau(fm);else if(id==="fCasa")casaSalvar();else if(id==="fLanc")saveLanc(fm);else if(id==="fAc")saveAcordo(fm);else if(id==="fTroca")saveTroca(fm);else if(id==="fFicha")saveFicha(fm);else if(id==="fEdit")saveEdit(fm);else if(id==="fForn")saveForn(fm);
   else if(id==="fCt")genContrato(fm);else if(id==="fTc")genTermo(fm);else if(id==="fCf")genConf(fm);else if(id==="fVi")saveVist();else if(id==="fSv")saveServ(fm);else if(id==="fMod")saveMod(fm);
   else if(id==="fDados"){G.dados={...G.dados,...Object.fromEntries(new FormData(fm).entries())};saveG();toast("Dados salvos")}
   else if(id==="fRegras"){const d=Object.fromEntries(new FormData(fm).entries());for(const k in d)G[k]=Number(d[k])||0;saveG();toast("Regras salvas")}
