@@ -478,7 +478,7 @@ nav.tabs button{z-index:1}nav.tabs button.on svg{background:transparent}
     <p class="hint mIntro" id="mIntro">Toque em um quadro para abrir.</p><div id="mMenu"></div><div id="mBack" hidden><button class="btn mBackB" data-a="mVoltar">← Voltar</button><h3 id="mTit" style="font-size:22px;margin:14px 0 0"></h3></div>
     <details><summary>Resumo da carteira</summary><dl id="resumo"></dl></details>
     <details><summary>Meus dados</summary><form id="fDados"></form></details>
-    <details><summary>Aparência e tamanho da letra</summary><p class="hint">No automático, o Kitnô segue o modo do seu celular.</p><div class="chips" id="temaBox"></div><p class="lbl" style="margin-top:14px">Tamanho da letra</p><div class="chips" id="letraBox"></div></details>
+    <details><summary>Aparência e tamanho da letra</summary><p class="hint">No automático, o Kitnô segue o modo do seu celular.</p><div class="chips" id="temaBox"></div><p class="lbl" style="margin-top:14px">Tamanho da letra</p><div class="chips" id="letraBox"></div><p class="lbl" style="margin-top:14px">Animações</p><div class="chips" id="movBox"></div><p class="hint" id="movHint"></p><p class="hint" id="verApp"></p></details>
     <details><summary>Multa, juros e prazos</summary><form id="fRegras"></form></details>
     <details><summary>Mensagens do WhatsApp</summary><div id="tplBox"></div></details>
     <details><summary>Listas (categorias, itens, formas, motivos)</summary><form id="fListas"></form></details>
@@ -630,11 +630,15 @@ function sugTpl(u,y,m){
 
 /* ---------- UI helpers ---------- */
 let undoFn=null;
+/* animações: por padrão o app respeita o "Reduzir movimento" do celular. Em Aparência dá para deixar sempre ligadas; aí as regras de "sem animação" são tiradas da folha de estilo */
+const movCel=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
+const semMov=()=>movCel()&&lsRaw("kn_mov")!=="on";
+function movApply(){if(lsRaw("kn_mov")!=="on")return;try{for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(let i=rs.length-1;i>=0;i--){const r=rs[i];if(r.type===4&&/prefers-reduced-motion/.test(r.conditionText||r.media.mediaText))sh.deleteRule(i)}}}catch(e){}}
 function toast(t,undo){const e=$("#toast");$("#toastT").textContent=t;undoFn=undo||null;$("#toastB").hidden=!undo;e.style.display="flex";e.classList.remove("in","des");void e.offsetWidth;e.style.setProperty("--td",(undo?6000:2400)+"ms");e.classList.add("in");if(undo)e.classList.add("des");clearTimeout(toast.h);toast.h=setTimeout(()=>{e.style.display="none";undoFn=null},undo?6000:2400)}
 const setSync=t=>$("#sync").textContent=t;
 let sheetKind=null,sheetArg=null;
 function openSheet(h,kind,arg){clearTimeout(closeSheet.h);$("#sheet").classList.remove("out");$("#panel").innerHTML=h;$("#sheet").classList.add("on");$("#panel").scrollTop=0;sheetKind=kind||null;sheetArg=arg||null}
-function closeSheet(){const s=$("#sheet");sheetKind=null;clearTimeout(closeSheet.h);let rm=true;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+function closeSheet(){const s=$("#sheet");sheetKind=null;clearTimeout(closeSheet.h);let rm=semMov();
   if(rm||!s.classList.contains("on")){s.classList.remove("on","out");return}s.classList.add("out");closeSheet.h=setTimeout(()=>s.classList.remove("on","out"),170)}
 const head=(t,sub)=>`<div class="ph"><div>${sub?`<span class="hint">${sub}</span>`:""}<h2>${t}</h2></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>`;
 
@@ -671,7 +675,7 @@ function renderInicio(){
 const nomeDono=()=>first(((G.locadores||{})[LKEYS()[0]]||{}).nome||G.dados.procNome||"");
 const saud=()=>{const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"};
 function streakUpd(limpo){const st=lsGet("kn_streak")||{n:0,last:""};if(limpo){const ds=new Set(lsGet("kn_dias")||[]);if(!ds.has(TODAY)){ds.add(TODAY);lsSet("kn_dias",[...ds].sort().slice(-21))}}if(limpo&&st.last!==TODAY){st.n=st.last===addDays(TODAY,-1)?(st.n||0)+1:1;st.last=TODAY;lsSet("kn_streak",st)}return st.last===TODAY||st.last===addDays(TODAY,-1)?st.n||0:0}
-function conta(el,to,fmt){if(!el)return;const de=+el.dataset.n||0;el.dataset.n=to;let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+function conta(el,to,fmt){if(!el)return;const de=+el.dataset.n||0;el.dataset.n=to;let rm=semMov();
   if(rm||de===to||!loaded||document.hidden){el.textContent=fmt(to);return}const t0=performance.now(),D=650;cancelAnimationFrame(el._r);
   const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(k<1?de+(to-de)*e:to);if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
 /* primeiros passos: leva a pessoa nova até o primeiro recibo (o momento em que o app "se paga") */
@@ -700,7 +704,7 @@ function celebrate(v,u){
   let y=$("#yay");if(!y){y=document.createElement("div");y.id="yay";y.className="yay";y.setAttribute("role","status");document.body.appendChild(y)}
   y.innerHTML=`+ ${brl(v)} recebido${u?` · ${esc(u.id)}`:""}<small>${p.pct>=100?"Mês fechado! 100% do aluguel recebido 🎉":`${p.pct}% do mês recebido · faltam ${brl(Math.max(p.prev-p.rec,0))}`}</small>`;
   y.classList.add("on");clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>y.classList.remove("on"),2600);
-  let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+  let rm=semMov();
   if(!rm){const cs=["#FFE600","#F2B705","#FF7A59","#F4F1E6","#FFF27A"],n=p.pct>=100?70:24;for(let i=0;i<n;i++){const d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=cs[i%cs.length];d.style.animationDelay=Math.random()*.35+"s";d.style.animationDuration=(1+Math.random()*.9)+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}}
 }
 
@@ -729,9 +733,10 @@ function renderCob(){renderFila();
     return`<div class="row s-${s}"><button class="t" data-a="open" data-v="${esc(u.id)}" style="border:0;background:none;padding:0;text-align:left">${esc(u.id)} · ${esc(u.inq)}</button><span class="v">${brl(e?e.total:(pv||u.alu))}</span><span class="s">dia ${esc(u.dia||"—")} · ${pillU(u,y,m)}${e&&e.multa?` +${brl(e.multa+e.juros)}`:""}</span><span class="acts">${s==="pago"?`<button class="btn sm pri" data-a="reciboM" data-v="${esc(u.id)}">Recibo</button><button class="btn sm" data-a="undo" data-v="${esc(u.id)}">Desfazer</button>`:`<button class="btn sm" data-a="cobrar" data-v="${esc(u.id)}">Cobrar</button><button class="btn sm pri" data-a="pagar" data-v="${esc(u.id)}">Pago</button>`}</span></div>`}).join("")}</div>`:`<p class="empty">Nada aqui neste mês.</p>`;
 }
 
+movApply();
 function temaApply(){const t=lsRaw("kn_tema")||"light",r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
   const dk=t==="dark"||(t==="auto"&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dk?"#121110":"#F4F1E6";
-  const b=$("#temaBox");if(b)b.innerHTML=[["light","Claro (padrão)"],["dark","Escuro"],["auto","Igual ao celular"]].map(([v,l])=>`<button class="chip${v===t?" on":""}" data-a="tema" data-v="${v}">${l}</button>`).join("");requestAnimationFrame(fitK)}
+  const b=$("#temaBox");if(b)b.innerHTML=[["light","Claro (padrão)"],["dark","Escuro"],["auto","Igual ao celular"]].map(([v,l])=>`<button class="chip${v===t?" on":""}" data-a="tema" data-v="${v}">${l}</button>`).join("");{const m=$("#movBox");if(m){const on=lsRaw("kn_mov")==="on";m.innerHTML=[["","Seguir o celular (padrão)"],["on","Sempre ligadas"]].map(([v,l])=>`<button class="chip${(v==="on")===on?" on":""}" data-a="mov" data-v="${v}">${l}</button>`).join("");const h=$("#movHint");if(h)h.innerHTML=movCel()?(on?"Seu celular pede menos movimento, mas você escolheu ver as animações aqui.":"<b>Seu celular está com “Reduzir movimento” ligado</b>, por isso o Kitnô não mostra animações. Toque em “Sempre ligadas” para ver."):"Animações ligadas."}const vz=$("#verApp");if(vz)vz.textContent="Versão do app: "+APPV}requestAnimationFrame(fitK)}
 function fitK(){document.querySelectorAll(".kpi b").forEach(b=>{b.style.fontSize="";if(!b.clientWidth)return;let f=parseFloat(getComputedStyle(b).fontSize)||22;while(b.scrollWidth>b.clientWidth&&f>10){f-=.5;b.style.fontSize=f+"px"}})}
 addEventListener("resize",()=>requestAnimationFrame(fitK));
 function renderCaixa(){
@@ -1582,12 +1587,12 @@ async function ocrFicha(inp){
 function saveMod(fm){const d=Object.fromEntries(new FormData(fm).entries());MOD={contrato:d.contrato,confissao:d.confissao};lsSet("csl_mod",MOD);enq("config/modelos",()=>push("config","modelos","set",MOD));toast("Modelos salvos")}
 
 /* ---------- versão nova, índices do Banco Central, Pix, locadores, cadastro do inquilino, acessos ---------- */
-const APPV="2026-12-04r";
+const APPV="2026-12-04s";
 async function checkUpd(){try{const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const APPV="([^"]+)"/);if(m&&m[1]!==APPV){$("#upd").hidden=false;/* logo ao abrir, sem tela aberta nem campo em uso: atualiza sozinho, uma vez por sessão */let ja=1;try{ja=sessionStorage.getItem("kn_upd")===m[1];sessionStorage.setItem("kn_upd",m[1])}catch(e){}if(!ja&&!$("#sheet").classList.contains("on")&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))location.reload()}}catch(e){}}
 let RO=null,OP=null;const MBR=()=>RO||OP;
 const OP_NO=new Set(["locAdd","locDel","onb","coraOutros","coraSync","coraOff","coraIgn","acDel","idxNow","conv","cadOpen","cadArq","sigDel","assPedir","assCancel","assAdd","assDel"]);
 const roMsg=()=>toast("Seu acesso é só para consulta");
-const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","ppX","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
+const RO_OK=new Set(["irOpen","irMes","irCsv","irCopy","tema","mov","nOn","nOff","nTeste","nDis","nVer","alMais","kpi","nextGo","ppX","open","close","tab","mv","yr","ft","cobrar","recibo","reciboM","rCopy","docOpen","docPdf","docCopy","diF","pix","pixCopy","pixWa","copyEl","gMode","sair","reload","expCsv","expJson","cpJson","tpl","svEd","ficha","undo"]);
 async function loadRO(){RO=null;OP=null;if(!sb||!user)return;try{const{data}=await sb.from("membros").select("owner,rec,escreve").eq("membro",user.id).limit(1);if(data&&data[0]){if(data[0].escreve)OP=data[0];else RO=data[0]}}catch(e){}document.body.classList.toggle("ro",!!RO);document.body.classList.toggle("op",!!OP);if(RO)setSync("Consulta · casas liberadas para você")}
 /* índices */
 const IDX_FN=()=>SB_URL+"/functions/v1/indices";
@@ -2115,6 +2120,7 @@ try{new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(linkLabels,30)}
 A.irOpen=()=>{IRS.aberto=null;openIR()};A.irMes=v=>{IRS.aberto=IRS.aberto===+v?null:+v;renderIR()};A.irCsv=()=>irCsv();A.irCopy=()=>irCopy();
 A.gOkEntrar=()=>{const m=$("#gOk").dataset.mail||"";setGate("login");$("#fLogin [name=email]").value=m;$("#fLogin [name=senha]").focus()};
 A.gOkReenviar=async()=>{const m=$("#gOk").dataset.mail;try{const{error}=await sb.auth.resend({type:"signup",email:m,options:{emailRedirectTo:location.origin+location.pathname}});toast(error?"Espere um minuto e tente de novo":"E-mail reenviado")}catch(e){toast("Não deu para reenviar agora")}};
+A.mov=v=>{try{if(v)localStorage.setItem("kn_mov",v);else localStorage.removeItem("kn_mov")}catch(e){}if(v){movApply();temaApply();toast("Animações sempre ligadas")}else location.reload()};
 A.tema=v=>{try{localStorage.setItem("kn_tema",v)}catch(e){}temaApply();toast(v==="light"?"Modo claro ligado":v==="dark"?"Modo escuro ligado":"Seguindo o modo do celular")};
 
 /* ---------- Mais em blocos ---------- */
